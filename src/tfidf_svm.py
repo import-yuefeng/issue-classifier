@@ -1,4 +1,5 @@
-# Tom- TF-IDF + Linear SVM
+# Member: Tom
+# TF-IDF + Linear SVM
 from sklearn.svm import LinearSVC
 from common import run_experiments, SEED
 
