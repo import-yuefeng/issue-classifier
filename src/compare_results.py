@@ -2,7 +2,7 @@
 import glob
 import pandas as pd
 
-df = pd.concat(pd.read_csv(f) for f in glob.glob("results/tfidf_*.csv"))
+df = pd.concat(pd.read_csv(f) for f in glob.glob("results/*.csv"))
 summary = df.groupby(["model", "setup"]).mean(numeric_only=True).round(3)
 f1 = summary["macro_f1"].unstack()
 f1["drop"] = (f1["within"] - f1["unseen"]).round(3)
