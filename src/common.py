@@ -6,6 +6,7 @@ otherwise our results can't be compared fairly.
 import os
 import pickle
 import re
+import sys
 import time
 
 import pandas as pd
@@ -18,19 +19,26 @@ SEED = 42
 
 
 # ---------- 1. Load ----------
-def load_data():
+def load_data(strip_tags=False):
     train = pd.read_csv(os.path.join(DATA_DIR, "issues_train.csv"))
     test = pd.read_csv(os.path.join(DATA_DIR, "issues_test.csv"))
+
+    # 3 issues appear in both train and test -> drop them from test (leakage)
+    in_train = set(zip(train.title, train.body))
+    test = test[[(t, b) not in in_train for t, b in zip(test.title, test.body)]].reset_index(drop=True)
+
     for df in (train, test):
-        df["text"] = [clean(t, b) for t, b in zip(df.title.fillna(""), df.body.fillna(""))]
+        df["text"] = [clean(t, b, strip_tags) for t, b in zip(df.title.fillna(""), df.body.fillna(""))]
     return train, test
 
 
 # ---------- 2. Clean ----------
-def clean(title, body):
+def clean(title, body, strip_tags=False):
+    if strip_tags:                                               # ablation: "[DevTools Bug] ..." -> "..."
+        title = re.sub(r"^\s*\[[^\]]*\]\s*", "", title)
     text = f"{title} {body}"
-    text = re.sub(r"```.*?```", " <CODE> ", text, flags=re.S)   # code blocks
-    text = re.sub(r"https?://\S+", " <URL> ", text)              # links
+    text = re.sub(r"```.*?```", " codetoken ", text, flags=re.S) # code blocks
+    text = re.sub(r"https?://\S+", " urltoken ", text)           # links
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)          # template comments
     text = re.sub(r"[#*>`]", " ", text)                          # markdown symbols
     text = re.sub(r"\s+", " ", text).strip()
@@ -64,7 +72,10 @@ def run_once(make_clf, tr, te):
 
 # ---------- 4. Both experiments ----------
 def run_experiments(model_name, make_clf):
-    train, test = load_data()
+    # run with --strip-tags for the title-tag ablation; results go to a separate folder
+    strip_tags = "--strip-tags" in sys.argv
+    results_dir = os.path.join(RESULTS_DIR, "ablation_strip_tags") if strip_tags else RESULTS_DIR
+    train, test = load_data(strip_tags)
     repos = sorted(train.repo.unique())
     rows = []
     for setup in ("within", "unseen"):
@@ -75,8 +86,8 @@ def run_experiments(model_name, make_clf):
             rows.append({"model": model_name, "setup": setup, "repo": r, **res})
 
     df = pd.DataFrame(rows)
-    os.makedirs(RESULTS_DIR, exist_ok=True)
-    out = os.path.join(RESULTS_DIR, f"tfidf_{model_name.lower().replace(' ', '_')}.csv")
+    os.makedirs(results_dir, exist_ok=True)
+    out = os.path.join(results_dir, f"tfidf_{model_name.lower().replace(' ', '_')}.csv")
     df.to_csv(out, index=False)
 
     pd.set_option("display.width", 140)
