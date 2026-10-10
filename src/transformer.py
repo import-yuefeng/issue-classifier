@@ -1,5 +1,3 @@
-# Dhruv - fine-tuned transformer (DistilBERT by default, RoBERTa with --model roberta-base)
-#
 # Uses the same data, cleaning and within/unseen splits as the TF-IDF baselines
 # (load_data from common.py), so results are directly comparable.
 #
