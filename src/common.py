@@ -16,6 +16,10 @@ from sklearn.pipeline import FeatureUnion
 
 DATA_DIR = "data/"          # folder with issues_train.csv and issues_test.csv
 RESULTS_DIR = "results/"
+SCORES_DIR = os.path.join(RESULTS_DIR, "scores")            # one row per experiment
+PRED_DIR = os.path.join(RESULTS_DIR, "predictions")         # one row per test issue
+STATS_DIR = os.path.join(RESULTS_DIR, "stats")              # confidence intervals, tests
+ABLATION_DIR = os.path.join(RESULTS_DIR, "ablations", "strip_tags")
 SEED = 42
 
 # within: train on the test repo only (300) | mixed: train on all 5 repos (1,500)
@@ -106,7 +110,8 @@ def run_experiments(model_name, make_clf):
     # --char: add character n-grams to TF-IDF (saved as a separate "(word+char)" model)
     strip_tags = "--strip-tags" in sys.argv
     char = "--char" in sys.argv
-    results_dir = os.path.join(RESULTS_DIR, "ablation_strip_tags") if strip_tags else RESULTS_DIR
+    scores_dir, pred_dir = ((os.path.join(ABLATION_DIR, "scores"), os.path.join(ABLATION_DIR, "predictions"))
+                            if strip_tags else (SCORES_DIR, PRED_DIR))
     if char:
         model_name += " (word+char)"
     train, test = load_data(strip_tags)
@@ -120,10 +125,11 @@ def run_experiments(model_name, make_clf):
 
     df = pd.DataFrame(rows)
     name = "tfidf_" + model_name.lower().replace(" (word+char)", "_char").replace(" ", "_")
-    os.makedirs(os.path.join(results_dir, "predictions"), exist_ok=True)
-    out = os.path.join(results_dir, f"{name}.csv")
+    os.makedirs(scores_dir, exist_ok=True)
+    os.makedirs(pred_dir, exist_ok=True)
+    out = os.path.join(scores_dir, f"{name}.csv")
     df.to_csv(out, index=False)
-    pd.concat(all_preds).to_csv(os.path.join(results_dir, "predictions", f"{name}.csv"), index=False)
+    pd.concat(all_preds).to_csv(os.path.join(pred_dir, f"{name}.csv"), index=False)
 
     pd.set_option("display.width", 140)
     print(f"\n===== TF-IDF + {model_name} =====")

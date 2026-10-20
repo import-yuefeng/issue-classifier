@@ -4,7 +4,7 @@
 # with replacement *within each repo*; macro-F1 is computed per repo and averaged over
 # the 5 repos (and over seeds for transformers), exactly like the reported scores.
 #
-#   python src/stats.py
+#   python -m analysis.stats
 import glob
 import os
 
@@ -12,10 +12,9 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score
 
-from common import RESULTS_DIR, SEED, SETUPS
+from src.common import PRED_DIR, SEED, SETUPS, STATS_DIR
 
 N_BOOT = int(os.environ.get("N_BOOT", 1000))
-PRED_DIR = os.path.join(RESULTS_DIR, "predictions")
 
 
 def load_predictions():
@@ -71,7 +70,7 @@ def main():
                          "ci_low": round(lo, 3), "ci_high": round(hi, 3)})
 
     ci = pd.DataFrame(rows)
-    ci.to_csv(os.path.join(RESULTS_DIR, "stats", "confidence_intervals.csv"), index=False)
+    ci.to_csv(os.path.join(STATS_DIR, "confidence_intervals.csv"), index=False)
     pd.set_option("display.width", 160)
     print("Macro-F1 with bootstrap 95% CI:\n")
     print(ci.assign(ci=ci.ci_low.astype(str) + "–" + ci.ci_high.astype(str))
@@ -89,11 +88,11 @@ def main():
                           "ci_low": round(np.percentile(diff, 2.5), 3),
                           "ci_high": round(np.percentile(diff, 97.5), 3), "p_value": round(max(p, 1 / N_BOOT), 3)})
     tests = pd.DataFrame(tests)
-    tests.to_csv(os.path.join(RESULTS_DIR, "stats", "paired_tests.csv"), index=False)
+    tests.to_csv(os.path.join(STATS_DIR, "paired_tests.csv"), index=False)
     print("\nPaired bootstrap test (best transformer vs best TF-IDF):\n")
     print(tests.to_string(index=False))
 
 
 if __name__ == "__main__":
-    os.makedirs(os.path.join(RESULTS_DIR, "stats"), exist_ok=True)
+    os.makedirs(STATS_DIR, exist_ok=True)
     main()

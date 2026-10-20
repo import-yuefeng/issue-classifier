@@ -1,9 +1,9 @@
 # Uses the same data, cleaning and within/unseen splits as the TF-IDF baselines
 # (load_data from common.py), so results are directly comparable.
 #
-#   python src/transformer.py                        # DistilBERT, all splits, 3 seeds
-#   python src/transformer.py --model roberta-base   # RoBERTa
-#   python src/transformer.py --quick                # 1 split, 1 epoch: checks setup + timing
+#   python -m models.transformer                        # DistilBERT, all setups, 3 seeds
+#   python -m models.transformer --model roberta-base   # RoBERTa
+#   python -m models.transformer --quick                # 1 split, 1 epoch: checks setup + timing
 import argparse
 import os
 import random
@@ -17,7 +17,7 @@ from torch.utils.data import DataLoader
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
 from transformers.utils import logging as hf_logging
 
-from common import RESULTS_DIR, SEED, SETUPS, load_data, train_split
+from src.common import PRED_DIR, SCORES_DIR, SEED, SETUPS, load_data, train_split
 
 # Fixed hyperparameters (standard fine-tuning values, NOT tuned on the test set)
 MAX_LEN = 512        # 89% of issues fit; longer ones are truncated
@@ -145,9 +145,10 @@ def main():
                       f"| train {res['train_time_s']:.0f}s", flush=True)
 
     df, preds = pd.DataFrame(rows), pd.concat(all_preds)
-    os.makedirs(os.path.join(RESULTS_DIR, "predictions"), exist_ok=True)
-    out = os.path.join(RESULTS_DIR, f"transformer_{short}.csv")
-    pred_out = os.path.join(RESULTS_DIR, "predictions", f"transformer_{short}.csv")
+    os.makedirs(SCORES_DIR, exist_ok=True)
+    os.makedirs(PRED_DIR, exist_ok=True)
+    out = os.path.join(SCORES_DIR, f"transformer_{short}.csv")
+    pred_out = os.path.join(PRED_DIR, f"transformer_{short}.csv")
     if os.path.exists(out):                                  # keep earlier runs of the other setups
         old, old_preds = pd.read_csv(out), pd.read_csv(pred_out)
         df = pd.concat([old[~old.setup.isin(args.setups)], df])
