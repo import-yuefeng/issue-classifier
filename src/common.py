@@ -12,10 +12,23 @@ import time
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, f1_score
+from sklearn.pipeline import FeatureUnion
 
 DATA_DIR = "data/"          # folder with issues_train.csv and issues_test.csv
 RESULTS_DIR = "results/"
 SEED = 42
+
+# within: train on the test repo only (300) | mixed: train on all 5 repos (1,500)
+# unseen: train on the other 4 repos (1,200). mixed vs unseen = effect of an unseen project
+SETUPS = ("within", "mixed", "unseen")
+
+
+def train_split(train, setup, repo):
+    if setup == "within":
+        return train[train.repo == repo]
+    if setup == "mixed":
+        return train
+    return train[train.repo != repo]
 
 
 # ---------- 1. Load ----------
@@ -46,8 +59,17 @@ def clean(title, body, strip_tags=False):
 
 
 # ---------- 3. Train + evaluate one split ----------
-def run_once(make_clf, tr, te):
-    vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)
+def make_vectorizer(char=False):
+    word = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)
+    if not char:
+        return word
+    # word + character n-grams: char n-grams cope better with unfamiliar vocabulary
+    chars = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=2, sublinear_tf=True)
+    return FeatureUnion([("word", word), ("char", chars)])
+
+
+def run_once(make_clf, tr, te, char=False):
+    vec = make_vectorizer(char)
     clf = make_clf()
 
     t0 = time.perf_counter()
@@ -56,39 +78,52 @@ def run_once(make_clf, tr, te):
     train_time = time.perf_counter() - t0
 
     t0 = time.perf_counter()
-    pred = clf.predict(vec.transform(te.text))
+    X_te = vec.transform(te.text)
+    pred = clf.predict(X_te)
     predict_ms = (time.perf_counter() - t0) / len(te) * 1000
 
     size_mb = len(pickle.dumps((vec, clf))) / 1e6
 
-    return {
+    # per-issue predictions (+ probabilities where the model has them) for CIs and RQ3
+    preds = pd.DataFrame({"repo": te.repo.values, "label": te.label.values, "pred": pred})
+    if hasattr(clf, "predict_proba"):
+        for l, p in zip(clf.classes_, clf.predict_proba(X_te).T):
+            preds[f"p_{l}"] = p
+
+    res = {
         "macro_f1": f1_score(te.label, pred, average="macro"),
         "accuracy": accuracy_score(te.label, pred),
         "train_time_s": train_time,
         "predict_ms_per_issue": predict_ms,
         "model_size_mb": size_mb,
     }
+    return res, preds
 
 
-# ---------- 4. Both experiments ----------
+# ---------- 4. All experiments ----------
 def run_experiments(model_name, make_clf):
-    # run with --strip-tags for the title-tag ablation; results go to a separate folder
+    # --strip-tags: title-tag ablation, results go to a separate folder
+    # --char: add character n-grams to TF-IDF (saved as a separate "(word+char)" model)
     strip_tags = "--strip-tags" in sys.argv
+    char = "--char" in sys.argv
     results_dir = os.path.join(RESULTS_DIR, "ablation_strip_tags") if strip_tags else RESULTS_DIR
+    if char:
+        model_name += " (word+char)"
     train, test = load_data(strip_tags)
     repos = sorted(train.repo.unique())
-    rows = []
-    for setup in ("within", "unseen"):
+    rows, all_preds = [], []
+    for setup in SETUPS:
         for r in repos:
-            tr = train[train.repo == r] if setup == "within" else train[train.repo != r]
-            te = test[test.repo == r]
-            res = run_once(make_clf, tr, te)
+            res, preds = run_once(make_clf, train_split(train, setup, r), test[test.repo == r], char)
             rows.append({"model": model_name, "setup": setup, "repo": r, **res})
+            all_preds.append(preds.assign(setup=setup))
 
     df = pd.DataFrame(rows)
-    os.makedirs(results_dir, exist_ok=True)
-    out = os.path.join(results_dir, f"tfidf_{model_name.lower().replace(' ', '_')}.csv")
+    name = "tfidf_" + model_name.lower().replace(" (word+char)", "_char").replace(" ", "_")
+    os.makedirs(os.path.join(results_dir, "predictions"), exist_ok=True)
+    out = os.path.join(results_dir, f"{name}.csv")
     df.to_csv(out, index=False)
+    pd.concat(all_preds).to_csv(os.path.join(results_dir, "predictions", f"{name}.csv"), index=False)
 
     pd.set_option("display.width", 140)
     print(f"\n===== TF-IDF + {model_name} =====")
