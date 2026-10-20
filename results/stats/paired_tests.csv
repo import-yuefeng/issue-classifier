@@ -1,0 +1,4 @@
+setup,model_a,model_b,diff,ci_low,ci_high,p_value
+within,transformer_distilbert,tfidf_linear_svm_char,-0.137,-0.159,-0.113,0.001
+mixed,transformer_distilbert,tfidf_linear_svm_char,0.006,-0.016,0.029,0.576
+unseen,transformer_distilbert,tfidf_linear_svm,0.066,0.042,0.091,0.001

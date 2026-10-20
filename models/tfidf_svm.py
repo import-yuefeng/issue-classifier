@@ -1,7 +1,7 @@
 # Member: Tom
 # TF-IDF + Linear SVM
 from sklearn.svm import LinearSVC
-from common import run_experiments, SEED
+from src.common import run_experiments, SEED
 
 run_experiments("Linear SVM",
                 lambda: LinearSVC(random_state=SEED))

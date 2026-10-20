@@ -1,9 +1,9 @@
 # Uses the same data, cleaning and within/unseen splits as the TF-IDF baselines
 # (load_data from common.py), so results are directly comparable.
 #
-#   python src/transformer.py                        # DistilBERT, all splits, 3 seeds
-#   python src/transformer.py --model roberta-base   # RoBERTa
-#   python src/transformer.py --quick                # 1 split, 1 epoch: checks setup + timing
+#   python -m models.transformer                        # DistilBERT, all setups, 3 seeds
+#   python -m models.transformer --model roberta-base   # RoBERTa
+#   python -m models.transformer --quick                # 1 split, 1 epoch: checks setup + timing
 import argparse
 import os
 import random
@@ -17,7 +17,7 @@ from torch.utils.data import DataLoader
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
 from transformers.utils import logging as hf_logging
 
-from common import RESULTS_DIR, SEED, load_data
+from src.common import PRED_DIR, SCORES_DIR, SEED, SETUPS, load_data, train_split
 
 # Fixed hyperparameters (standard fine-tuning values, NOT tuned on the test set)
 MAX_LEN = 512        # 89% of issues fit; longer ones are truncated
@@ -116,6 +116,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="distilbert-base-uncased")
     ap.add_argument("--quick", action="store_true", help="1 split, 1 epoch, 1 seed; saves nothing")
+    ap.add_argument("--setups", nargs="+", default=list(SETUPS), choices=SETUPS,
+                    help="run only these setups; results for other setups already on disk are kept")
     args = ap.parse_args()
 
     train, test = load_data()
@@ -132,10 +134,9 @@ def main():
 
     rows, all_preds = [], []
     for seed in SEEDS:
-        for setup in ("within", "unseen"):
+        for setup in args.setups:
             for r in repos:
-                tr = train[train.repo == r] if setup == "within" else train[train.repo != r]
-                te = test[test.repo == r]
+                tr, te = train_split(train, setup, r), test[test.repo == r]
                 res, preds = run_once(args.model, tr, te, labels, seed, EPOCHS)
                 rows.append({"model": DISPLAY_NAMES.get(short, short),
                              "setup": setup, "repo": r, "seed": seed, **res})
@@ -143,11 +144,17 @@ def main():
                 print(f"seed {seed} | {setup:6} | {r:22} | macro_f1={res['macro_f1']:.3f} "
                       f"| train {res['train_time_s']:.0f}s", flush=True)
 
-    df = pd.DataFrame(rows)
-    os.makedirs(os.path.join(RESULTS_DIR, "predictions"), exist_ok=True)
-    out = os.path.join(RESULTS_DIR, f"transformer_{short}.csv")
+    df, preds = pd.DataFrame(rows), pd.concat(all_preds)
+    os.makedirs(SCORES_DIR, exist_ok=True)
+    os.makedirs(PRED_DIR, exist_ok=True)
+    out = os.path.join(SCORES_DIR, f"transformer_{short}.csv")
+    pred_out = os.path.join(PRED_DIR, f"transformer_{short}.csv")
+    if os.path.exists(out):                                  # keep earlier runs of the other setups
+        old, old_preds = pd.read_csv(out), pd.read_csv(pred_out)
+        df = pd.concat([old[~old.setup.isin(args.setups)], df])
+        preds = pd.concat([old_preds[~old_preds.setup.isin(args.setups)], preds])
     df.to_csv(out, index=False)
-    pd.concat(all_preds).to_csv(os.path.join(RESULTS_DIR, "predictions", f"transformer_{short}.csv"), index=False)
+    preds.to_csv(pred_out, index=False)
 
     print("\nMacro F1 (mean ± std over seeds):")
     per_seed = df.groupby(["setup", "seed"]).macro_f1.mean()

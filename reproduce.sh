@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Re-runs every experiment and analysis in order. Run from the repo root:
+#   ./reproduce.sh            # everything (DistilBERT takes ~1.5 h on an Apple M3 Max)
+#   ./reproduce.sh --fast     # TF-IDF models + analysis only (seconds)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+for model in tfidf_logreg tfidf_svm tfidf_random_forest; do
+    python -m models.$model
+    python -m models.$model --char
+    python -m models.$model --strip-tags
+done
+
+if [[ "${1:-}" != "--fast" ]]; then
+    python -m models.transformer
+fi
+
+python -m analysis.compare_results
+python -m analysis.stats
