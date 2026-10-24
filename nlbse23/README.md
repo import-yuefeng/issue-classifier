@@ -18,7 +18,7 @@ as the main study, so scores are directly comparable.
 2. Learning curve: train each model on 1.2k, 5k, 20k and 50k issues.
    The 1.2k run has the same size as the NLBSE'24 unseen setup, so it separates the effect of
    *more projects* from the effect of *more data*.
-3. Models: TF-IDF (LR, SVM, RF), DistilBERT, RoBERTa, using the same cleaning as `nlbse24/`.
+3. Models: TF-IDF (LR, SVM, RF) and DistilBERT, using the same cleaning as `nlbse24/`.
 
 ## Folder structure (planned)
 

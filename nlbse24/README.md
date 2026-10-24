@@ -15,7 +15,7 @@ nlbse24/
 │   ├── tfidf_logreg.py       TF-IDF + Logistic Regression
 │   ├── tfidf_svm.py          TF-IDF + Linear SVM
 │   ├── tfidf_random_forest.py  TF-IDF + Random Forest
-│   └── transformer.py        fine-tuned DistilBERT (or RoBERTa)
+│   └── transformer.py        fine-tuned DistilBERT
 ├── analysis/
 │   ├── compare_results.py    one summary table of all models
 │   └── stats.py              bootstrap 95% CIs and paired significance tests
@@ -64,7 +64,6 @@ python -m models.tfidf_svm
 python -m models.tfidf_random_forest
 python -m models.transformer --quick     # 1-minute setup check
 python -m models.transformer             # DistilBERT: 45 runs (3 setups × 5 repos × 3 seeds)
-python -m models.transformer --model roberta-base
 
 python -m analysis.compare_results       # summary table
 python -m analysis.stats                 # confidence intervals + significance tests
