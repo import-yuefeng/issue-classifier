@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Re-runs every experiment and analysis in order. Run from the repo root:
+# Re-runs every experiment and analysis in order. Run from the nlbse24/ folder:
 #   ./reproduce.sh            # everything (DistilBERT takes ~1.5 h on an Apple M3 Max)
 #   ./reproduce.sh --fast     # TF-IDF models + analysis only (seconds)
 set -euo pipefail

@@ -6,3 +6,8 @@ src/__pycache__/*.pyc
 *.pyc
 .ipynb_checkpoints/
 .DS_Store
+
+# NLBSE'23 raw data is too large for GitHub
+nlbse23/data/*.csv
+nlbse23/data/*.zip
+nlbse23/data/*.parquet
