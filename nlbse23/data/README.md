@@ -1,6 +1,42 @@
 # Dataset
 
-NLBSE'23 Tool Competition issue report classification dataset (about 1.4 million GitHub issues).
+## `nlbse23_subset_50k.csv.gz` (committed)
 
-The raw files are too large for GitHub and are not committed (see `.gitignore`).
-Download instructions and the exact source link will be added here once the subset script is ready.
+A balanced 50,000-issue training subset of the NLBSE'23 issue report classification dataset
+(Kallis et al., 2023): 16,667 bug, 16,667 feature, 16,666 question.
+
+- Columns: `id` (GitHub issue id), `label`, `title`, `body`. pandas reads the `.gz` directly.
+- Built by `src/build_subset.py` (seed 42). Rebuilding gives a byte-identical file
+  (SHA-256 `ec142389ea923ed857ed0a69b923a7ac5daa2bca0e143c8663310208476cc7fa`).
+- Rows are shuffled, so the first *n* issues of each label form smaller nested subsets.
+
+How it was filtered from the 1,275,881 raw training issues:
+
+| Step | Issues left |
+|---|---|
+| Raw NLBSE'23 training file | 1,275,881 |
+| Keep bug / feature / question (drop documentation) | 1,219,215 |
+| Drop issues mentioning an NLBSE'24 project (react, vscode, tensorflow, opencv, bitcoin) | 1,182,741 |
+| Drop repeated versions of the same issue, exact duplicates, and copies of NLBSE'24 issues | 1,129,577 |
+| Balanced random sample | **50,000** |
+
+Notes:
+- NLBSE'23 has **no repository column**, so the NLBSE'24 projects are excluded by a text filter
+  (any mention in the title or body), and issues per repository cannot be capped.
+- Some issues appear in the raw file several times (once per edit); we keep one version and drop
+  the 346 issues whose versions have conflicting labels.
+- NLBSE'23 issues are shorter than NLBSE'24 ones (median 546 vs 1,159 characters of title + body).
+
+## Raw data (not committed)
+
+About 1.8 GB uncompressed, too large for GitHub. To rebuild the subset, download into `data/raw/`:
+
+```bash
+mkdir -p data/raw && cd data/raw
+curl -LO https://tickettagger.blob.core.windows.net/datasets/nlbse23-issue-classification-train.csv.tar.gz
+tar -xzf nlbse23-issue-classification-train.csv.tar.gz
+cd ../.. && python -m src.build_subset
+```
+
+Source: https://github.com/nlbse2023/issue-report-classification. Only the training file is used;
+models are tested on the NLBSE'24 test set (`../nlbse24/data/issues_test.csv`).
