@@ -27,6 +27,30 @@ Notes:
   the 346 issues whose versions have conflicting labels.
 - NLBSE'23 issues are shorter than NLBSE'24 ones (median 546 vs 1,159 characters of title + body).
 
+## Preprocessing
+
+**Text cleaning is identical to the main study.** `src/common.py` imports `clean()` and the test loader
+directly from `nlbse24/src/common.py`, so NLBSE'23 training text and NLBSE'24 test text go through exactly
+the same steps (title + body, code blocks to `codetoken`, links to `urltoken`, template comments and
+markdown removed, whitespace normalised, lowercased).
+
+**No extra filtering beyond the steps above**, because after cleaning the subset is as clean as the
+NLBSE'24 test set (`python -m src.check_quality`):
+
+| Check (after cleaning) | NLBSE'23 subset | NLBSE'24 test |
+|---|---|---|
+| Median words per issue | 64 | 107 |
+| Under 5 words | 0.56% | 0.20% |
+| Mostly non-Latin script (e.g. Chinese) | 0.10% | 0.07% |
+| Label written in the text (e.g. "type: feature request") | 0.08% | 0.07% |
+
+Removing these few issues would make the training data *less* like the test data, so they are kept.
+A keyword check for bot-generated issues was also tried, but most matches were real issues *about*
+bots (e.g. "Setup dependabot"), and there were fewer than 50, so no bot filter is applied.
+
+**Training sizes:** `load_train(n)` returns the first *n* issues of the shuffled subset, balanced
+across labels, for n = 1,200 / 5,000 / 20,000 / 50,000. Each smaller set is contained in the larger ones.
+
 ## Raw data (not committed)
 
 About 1.8 GB uncompressed, too large for GitHub. To rebuild the subset, download into `data/raw/`:
