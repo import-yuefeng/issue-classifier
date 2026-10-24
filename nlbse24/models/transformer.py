@@ -2,7 +2,6 @@
 # (load_data from common.py), so results are directly comparable.
 #
 #   python -m models.transformer                        # DistilBERT, all setups, 3 seeds
-#   python -m models.transformer --model roberta-base   # RoBERTa
 #   python -m models.transformer --quick                # 1 split, 1 epoch: checks setup + timing
 import argparse
 import os
@@ -28,7 +27,7 @@ WARMUP = 0.1         # fraction of steps with linear warm-up
 WEIGHT_DECAY = 0.01
 SEEDS = [SEED, SEED + 1, SEED + 2]
 
-DISPLAY_NAMES = {"distilbert": "DistilBERT", "roberta": "RoBERTa", "bert": "BERT"}
+DISPLAY_NAMES = {"distilbert": "DistilBERT", "bert": "BERT"}
 
 DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 
