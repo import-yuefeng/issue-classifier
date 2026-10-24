@@ -10,8 +10,11 @@ processed identically and results are comparable with the main study.
 """
 import importlib.util
 import os
+import pickle
+import time
 
 import pandas as pd
+from sklearn.metrics import accuracy_score, f1_score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NLBSE24_DIR = os.path.join(HERE, "..", "..", "nlbse24")
@@ -40,3 +43,65 @@ def load_test():
     """The NLBSE'24 test set, loaded and cleaned by the nlbse24 code itself."""
     _, test = nlbse24.load_data()
     return test
+
+
+# ---------- TF-IDF experiments ----------
+RESULTS_DIR = os.path.join(HERE, "..", "results")
+SCORES_DIR = os.path.join(RESULTS_DIR, "scores")
+PRED_DIR = os.path.join(RESULTS_DIR, "predictions")
+
+
+def run_size(make_clf, train, test):
+    """Train once on `train`, then score each NLBSE'24 test repo separately (as in nlbse24)."""
+    vec, clf = nlbse24.make_vectorizer(), make_clf()
+
+    t0 = time.perf_counter()
+    clf.fit(vec.fit_transform(train.text), train.label)
+    train_time = time.perf_counter() - t0
+
+    t0 = time.perf_counter()
+    X_te = vec.transform(test.text)
+    pred = clf.predict(X_te)
+    predict_ms = (time.perf_counter() - t0) / len(test) * 1000
+
+    size_mb = len(pickle.dumps((vec, clf))) / 1e6
+
+    preds = pd.DataFrame({"repo": test.repo.values, "label": test.label.values, "pred": pred})
+    if hasattr(clf, "predict_proba"):
+        for l, p in zip(clf.classes_, clf.predict_proba(X_te).T):
+            preds[f"p_{l}"] = p
+
+    rows = [{"repo": r,
+             "macro_f1": f1_score(g.label, g.pred, average="macro"),
+             "accuracy": accuracy_score(g.label, g.pred),
+             "train_time_s": train_time,
+             "predict_ms_per_issue": predict_ms,
+             "model_size_mb": size_mb} for r, g in preds.groupby("repo")]
+    return rows, preds
+
+
+def run_experiments(model_name, make_clf):
+    test = load_test()
+    rows, all_preds = [], []
+    for n in SIZES:
+        print(f"training on {n:,} issues...", flush=True)
+        res, preds = run_size(make_clf, load_train(n), test)
+        rows += [{"model": model_name, "train_size": n, **r} for r in res]
+        all_preds.append(preds.assign(train_size=n))
+
+    df = pd.DataFrame(rows)
+    name = "tfidf_" + model_name.lower().replace(" ", "_")
+    os.makedirs(SCORES_DIR, exist_ok=True)
+    os.makedirs(PRED_DIR, exist_ok=True)
+    out = os.path.join(SCORES_DIR, f"{name}.csv")
+    df.to_csv(out, index=False)
+    pd.concat(all_preds).to_csv(os.path.join(PRED_DIR, f"{name}.csv"), index=False)
+
+    pd.set_option("display.width", 140)
+    print(f"\n===== TF-IDF + {model_name}, trained on NLBSE'23 =====")
+    print(df.pivot(index="repo", columns="train_size", values="macro_f1").round(3))
+    print("\nAverages over the 5 test repos:")
+    print(df.groupby("train_size")[["macro_f1", "accuracy", "train_time_s",
+                                    "predict_ms_per_issue", "model_size_mb"]].mean().round(3))
+    print(f"\nSaved to {os.path.relpath(out)}")
+    return df
