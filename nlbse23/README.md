@@ -4,28 +4,34 @@
 model has never seen (RQ2)?
 
 The NLBSE'24 unseen setup trains on only 4 projects. Here we train on a balanced subset of up to
-50,000 issues from the NLBSE'23 dataset (thousands of repos) and test on the same NLBSE'24 test set
+50,000 issues from the NLBSE'23 dataset (1.3 million issues from many repositories) and test on the same NLBSE'24 test set
 as the main study, so scores are directly comparable.
+
+## Data
+
+`data/nlbse23_subset_50k.csv.gz`: 50,000 balanced issues with every NLBSE'24 project filtered out.
+See [data/README.md](data/README.md) for how it was built and how to rebuild it.
 
 ## Plan
 
-1. Build the subset (`data/`):
-   - keep only bug / feature / question
-   - remove every issue from the 5 NLBSE'24 repos (react, vscode, tensorflow, bitcoin, opencv)
-     and any duplicate of an NLBSE'24 test issue, so the test projects stay unseen
-   - balance the labels and cap issues per repo so no project dominates
-   - sample with seed 42 and save the list of issue ids so the subset can be rebuilt exactly
-2. Learning curve: train each model on 1.2k, 5k, 20k and 50k issues.
+1. ~~Build the subset~~ (done: `python -m src.build_subset`)
+2. Learning curve: train each model on 1.2k, 5k, 20k and 50k issues and test on the NLBSE'24 test set.
    The 1.2k run has the same size as the NLBSE'24 unseen setup, so it separates the effect of
    *more projects* from the effect of *more data*.
 3. Models: TF-IDF (LR, SVM, RF) and DistilBERT, using the same cleaning as `nlbse24/`.
 
-## Folder structure (planned)
+## Folder structure
 
 ```
 nlbse23/
-├── data/        download instructions and subset ids (raw data is not committed: too large)
-├── src/         subset building and data loading
-├── models/      training scripts
-└── results/     scores/ and predictions/, same format as nlbse24/
+├── data/
+│   ├── README.md                 how the subset was built + download instructions
+│   ├── nlbse23_subset_50k.csv.gz the training subset (committed)
+│   └── raw/                      original NLBSE'23 files (git-ignored, ~1.8 GB)
+├── src/
+│   └── build_subset.py           builds the subset from the raw data
+├── models/                       training scripts (next)
+└── results/                      scores/ and predictions/, same format as nlbse24/ (next)
 ```
+
+All commands are run from inside this `nlbse23/` folder.
