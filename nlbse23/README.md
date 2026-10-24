@@ -16,7 +16,7 @@ See [data/README.md](data/README.md) for how it was built and how to rebuild it.
 
 1. ~~Build the subset~~ (done: `python -m src.build_subset`)
 2. ~~Preprocessing~~ (done: same cleaning as `nlbse24/`; no extra filtering needed, see `data/README.md`)
-3. Learning curve (TF-IDF done, DistilBERT next): train each model on 1.2k, 5k, 20k and 50k issues and test on the NLBSE'24 test set.
+3. Learning curve (TF-IDF done, DistilBERT running): train each model on 1.2k, 5k, 20k and 50k issues and test on the NLBSE'24 test set.
    The 1.2k run has the same size as the NLBSE'24 unseen setup, so it separates the effect of
    *more projects* from the effect of *more data*.
 4. Models: TF-IDF (LR, SVM, RF) and DistilBERT, using the same cleaning as `nlbse24/`.
@@ -33,7 +33,8 @@ nlbse23/
 │   ├── build_subset.py           builds the subset from the raw data
 │   ├── common.py                 loads training sizes + NLBSE'24 test set, reusing nlbse24 cleaning
 │   └── check_quality.py          data-quality comparison with NLBSE'24
-├── models/                       tfidf_logreg.py, tfidf_svm.py, tfidf_random_forest.py
+├── reproduce.sh                  runs everything in order (--fast skips DistilBERT)
+├── models/                       tfidf_logreg.py, tfidf_svm.py, tfidf_random_forest.py, transformer.py
 ├── analysis/
 │   └── compare_with_nlbse24.py   paired bootstrap vs the NLBSE'24 unseen setup
 └── results/
@@ -46,6 +47,7 @@ All commands are run from inside this `nlbse23/` folder:
 
 ```bash
 python -m models.tfidf_svm               # also tfidf_logreg, tfidf_random_forest (RF takes ~2.5 min)
+python -m models.transformer             # DistilBERT, 4 sizes × 3 seeds (~5 h); resumes if stopped
 python -m analysis.compare_with_nlbse24
 ```
 
