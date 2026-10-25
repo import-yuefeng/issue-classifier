@@ -73,7 +73,7 @@ python -m analysis.routing               # RQ3: calibration, selective labelling
 python -m analysis.errors                # confusion matrices, per-class and per-repo F1
 ```
 
-Or run everything with `./reproduce.sh` (TF-IDF takes seconds; DistilBERT about 1.5 hours on an Apple M3 Max GPU).
+Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 5 minutes; DistilBERT about 1.5 hours on an Apple M3 Max GPU).
 
 ## Results so far (macro-F1, averaged over 5 repos)
 
@@ -117,4 +117,7 @@ Or run everything with `./reproduce.sh` (TF-IDF takes seconds; DistilBERT about 
   max 512 tokens) and were not tuned on the test set.
 - Tested with Python 3.14.7, pandas 3.0.6, scikit-learn 1.9.1, numpy 2.5.3, torch 2.14.1,
   transformers 5.19.0 on macOS (Apple M3 Max, MPS). Small numeric differences are possible on other
-  hardware for DistilBERT; TF-IDF results are deterministic.
+  hardware for DistilBERT; TF-IDF results are deterministic. Versions are pinned in `requirements.txt`.
+- Checked on 25 Oct 2026: a fresh clone running `./reproduce.sh --fast` in both folders reproduced every
+  committed result file exactly (timing columns aside), and `python -m src.build_subset` rebuilt the
+  NLBSE'23 subset byte-for-byte (SHA-256 `ec142389…`).
