@@ -1,4 +1,4 @@
-# NLBSE'23 extension (in progress)
+# NLBSE'23 extension
 
 **Question:** does training on issues from many more projects improve accuracy on a project the
 model has never seen (RQ2)?
@@ -16,7 +16,7 @@ See [data/README.md](data/README.md) for how it was built and how to rebuild it.
 
 1. ~~Build the subset~~ (done: `python -m src.build_subset`)
 2. ~~Preprocessing~~ (done: same cleaning as `nlbse24/`; no extra filtering needed, see `data/README.md`)
-3. Learning curve (TF-IDF done, DistilBERT next): train each model on 1.2k, 5k, 20k and 50k issues and test on the NLBSE'24 test set.
+3. ~~Learning curve~~ (done): train each model on 1.2k, 5k, 20k and 50k issues and test on the NLBSE'24 test set.
    The 1.2k run has the same size as the NLBSE'24 unseen setup, so it separates the effect of
    *more projects* from the effect of *more data*.
 4. Models: TF-IDF (LR, SVM, RF) and DistilBERT, using the same cleaning as `nlbse24/`.
@@ -33,7 +33,8 @@ nlbse23/
 │   ├── build_subset.py           builds the subset from the raw data
 │   ├── common.py                 loads training sizes + NLBSE'24 test set, reusing nlbse24 cleaning
 │   └── check_quality.py          data-quality comparison with NLBSE'24
-├── models/                       tfidf_logreg.py, tfidf_svm.py, tfidf_random_forest.py
+├── reproduce.sh                  runs everything in order (--fast skips DistilBERT)
+├── models/                       tfidf_logreg.py, tfidf_svm.py, tfidf_random_forest.py, transformer.py
 ├── analysis/
 │   └── compare_with_nlbse24.py   paired bootstrap vs the NLBSE'24 unseen setup
 └── results/
@@ -46,21 +47,29 @@ All commands are run from inside this `nlbse23/` folder:
 
 ```bash
 python -m models.tfidf_svm               # also tfidf_logreg, tfidf_random_forest (RF takes ~2.5 min)
+python -m models.transformer             # DistilBERT, 4 sizes × 3 seeds (~5 h); resumes if stopped
 python -m analysis.compare_with_nlbse24
 ```
 
-## Results so far: TF-IDF (macro-F1 on the NLBSE'24 test set, averaged over the 5 repos)
+## Results (macro-F1 on the NLBSE'24 test set, averaged over the 5 repos)
 
 | Model | NLBSE'24 unseen (1.2k, 4 repos) | NLBSE'23 1.2k | 5k | 20k | 50k | NLBSE'24 mixed (project seen) |
 |---|---|---|---|---|---|---|
 | Logistic Regression | 0.573 | 0.595 | 0.587 | 0.622 | 0.622 | 0.761 |
 | Linear SVM | 0.590 | 0.597 | 0.586 | 0.620 | 0.625 | 0.774 |
 | Random Forest | 0.517 | 0.519 | 0.534 | 0.567 | 0.585 | 0.711 |
+| DistilBERT (mean of 3 seeds) | 0.656 | 0.668 | 0.696 | 0.710 | 0.705 | 0.780 |
+
+DistilBERT seed spread is small (std 0.017 at 1.2k, 0.004 at 5k–50k).
 
 - **Same size, more projects: no significant gain.** At 1,200 issues, NLBSE'23 is +0.2 to +2.2 points
-  over NLBSE'24 unseen, but none of the differences is significant (p = 0.16 to 0.82).
+  over NLBSE'24 unseen, but none of the differences is significant (p = 0.16 to 0.82; DistilBERT
+  +1.2 points, p = 0.30).
 - **More data helps significantly**: at 20k–50k issues every model gains 3.5–6.8 points over the NLBSE'24
-  unseen setup (p ≤ 0.04). Linear models flatten out after 20k; Random Forest is still improving at 50k.
+  unseen setup (p ≤ 0.04). DistilBERT already gains 4.0 points at 5k and peaks at 0.710 with 20k
+  (+5.4, p = 0.001). Linear models and DistilBERT flatten out after 20k; Random Forest is still improving at 50k.
 - **Still far from having seen the project**: even 50k issues from other projects stay 14–15 points below
-  the NLBSE'24 mixed setup, where the model has seen issues from the test project.
-- Cost at 50k: LR/SVM train in seconds and are ~17 MB; Random Forest is ~337 MB.
+  the NLBSE'24 mixed setup for TF-IDF, and 7–8 points below for DistilBERT, where the model has seen
+  issues from the test project. DistilBERT keeps a clear lead over TF-IDF (+8 to +9 points at 20k–50k).
+- Cost at 50k: LR/SVM train in seconds and are ~17 MB; Random Forest is ~337 MB. DistilBERT is ~268 MB,
+  predicts in ~8 ms per issue and takes ~67 min to train on 50k issues (28 min on 20k) on an M3 Max (MPS).

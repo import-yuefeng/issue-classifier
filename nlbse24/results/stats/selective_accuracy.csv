@@ -1,0 +1,91 @@
+setup,model,coverage,selective_accuracy
+within,Logistic Regression,0.1,0.96
+within,Logistic Regression,0.2,0.9333333333333332
+within,Logistic Regression,0.3,0.9263670411985018
+within,Logistic Regression,0.4,0.9097619047619048
+within,Logistic Regression,0.5,0.8757673378076063
+within,Logistic Regression,0.6,0.847473618870267
+within,Logistic Regression,0.7,0.8263613579403053
+within,Logistic Regression,0.8,0.8003085920560693
+within,Logistic Regression,0.9,0.774314959691423
+within,Logistic Regression,1.0,0.7414903518813645
+within,Random Forest,0.1,0.9333333333333333
+within,Random Forest,0.2,0.9
+within,Random Forest,0.3,0.8796004993757803
+within,Random Forest,0.4,0.8529971988795518
+within,Random Forest,0.5,0.838407158836689
+within,Random Forest,0.6,0.8063314711359404
+within,Random Forest,0.7,0.7901389838231944
+within,Random Forest,0.8,0.7627525989475288
+within,Random Forest,0.9,0.7223664412345542
+within,Random Forest,1.0,0.6973919777333842
+within,DistilBERT,0.1,0.8911111111111111
+within,DistilBERT,0.2,0.8466666666666667
+within,DistilBERT,0.3,0.8307865168539327
+within,DistilBERT,0.4,0.8263678804855275
+within,DistilBERT,0.5,0.813938851603281
+within,DistilBERT,0.6,0.7943968549555143
+within,DistilBERT,0.7,0.762746259588365
+within,DistilBERT,0.8,0.7337754278838453
+within,DistilBERT,0.9,0.705022950783738
+within,DistilBERT,1.0,0.6768993238710191
+mixed,Logistic Regression,0.1,0.9533333333333334
+mixed,Logistic Regression,0.2,0.9400000000000001
+mixed,Logistic Regression,0.3,0.9286641697877652
+mixed,Logistic Regression,0.4,0.9147899159663865
+mixed,Logistic Regression,0.5,0.891821029082774
+mixed,Logistic Regression,0.6,0.8697641216635631
+mixed,Logistic Regression,0.7,0.84738664843928
+mixed,Logistic Regression,0.8,0.8162573983568322
+mixed,Logistic Regression,0.9,0.7884746856383098
+mixed,Logistic Regression,1.0,0.7635753630670468
+mixed,Random Forest,0.1,0.9199999999999999
+mixed,Random Forest,0.2,0.8833333333333332
+mixed,Random Forest,0.3,0.8797003745318352
+mixed,Random Forest,0.4,0.858095238095238
+mixed,Random Forest,0.5,0.8357852348993289
+mixed,Random Forest,0.6,0.8063625077591559
+mixed,Random Forest,0.7,0.7825427204374573
+mixed,Random Forest,0.8,0.7694752001218899
+mixed,Random Forest,0.9,0.746871610555237
+mixed,Random Forest,1.0,0.7147834317224454
+mixed,DistilBERT,0.1,0.9111111111111111
+mixed,DistilBERT,0.2,0.9322222222222222
+mixed,DistilBERT,0.3,0.9301456512692466
+mixed,DistilBERT,0.4,0.9159150326797385
+mixed,DistilBERT,0.5,0.898028337061894
+mixed,DistilBERT,0.6,0.8886799089592384
+mixed,DistilBERT,0.7,0.8708954203691045
+mixed,DistilBERT,0.8,0.8456701983443308
+mixed,DistilBERT,0.9,0.8153430356136157
+mixed,DistilBERT,1.0,0.7828556735227292
+unseen,Logistic Regression,0.1,0.8933333333333333
+unseen,Logistic Regression,0.2,0.8066666666666666
+unseen,Logistic Regression,0.3,0.7596504369538077
+unseen,Logistic Regression,0.4,0.7197058823529412
+unseen,Logistic Regression,0.5,0.6957494407158837
+unseen,Logistic Regression,0.6,0.6726939788950962
+unseen,Logistic Regression,0.7,0.645103668261563
+unseen,Logistic Regression,0.8,0.620848745355883
+unseen,Logistic Regression,0.9,0.610349430049258
+unseen,Logistic Regression,1.0,0.5946027997875094
+unseen,Random Forest,0.1,0.8133333333333332
+unseen,Random Forest,0.2,0.7633333333333333
+unseen,Random Forest,0.3,0.6884394506866417
+unseen,Random Forest,0.4,0.6679131652661064
+unseen,Random Forest,0.5,0.6529574944071588
+unseen,Random Forest,0.6,0.6347175667287399
+unseen,Random Forest,0.7,0.6077967646388699
+unseen,Random Forest,0.8,0.5873230840453336
+unseen,Random Forest,0.9,0.5679587399639555
+unseen,Random Forest,1.0,0.5491241348866094
+unseen,DistilBERT,0.1,0.86
+unseen,DistilBERT,0.2,0.8411111111111111
+unseen,DistilBERT,0.3,0.816762380357886
+unseen,DistilBERT,0.4,0.7991596638655462
+unseen,DistilBERT,0.5,0.7752781506338554
+unseen,DistilBERT,0.6,0.7560790399337884
+unseen,DistilBERT,0.7,0.7359671907040327
+unseen,DistilBERT,0.8,0.715937203333216
+unseen,DistilBERT,0.9,0.6938760417929627
+unseen,DistilBERT,1.0,0.6682208205826531

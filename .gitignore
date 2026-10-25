@@ -9,3 +9,4 @@ src/__pycache__/*.pyc
 
 # NLBSE'23 raw data (~1.4M issues) is too large for GitHub
 nlbse23/data/raw/
+*.log

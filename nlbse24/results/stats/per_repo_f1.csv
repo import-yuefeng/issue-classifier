@@ -1,0 +1,31 @@
+model,setup,repo,macro_f1
+Linear SVM,within,bitcoin/bitcoin,0.7006536338760508
+Linear SVM,within,facebook/react,0.8163499680664685
+Linear SVM,within,microsoft/vscode,0.7074601416794107
+Linear SVM,within,opencv/opencv,0.7096307455984875
+Linear SVM,within,tensorflow/tensorflow,0.8413531939404879
+Linear SVM,mixed,bitcoin/bitcoin,0.7575851393188854
+Linear SVM,mixed,facebook/react,0.7918840579710144
+Linear SVM,mixed,microsoft/vscode,0.7172878155436294
+Linear SVM,mixed,opencv/opencv,0.7612235893588343
+Linear SVM,mixed,tensorflow/tensorflow,0.8408973780106814
+Linear SVM,unseen,bitcoin/bitcoin,0.6810788782816756
+Linear SVM,unseen,facebook/react,0.6347382739156494
+Linear SVM,unseen,microsoft/vscode,0.48221901603427947
+Linear SVM,unseen,opencv/opencv,0.5882062852925964
+Linear SVM,unseen,tensorflow/tensorflow,0.5652330080861842
+DistilBERT,within,bitcoin/bitcoin,0.6661958261505672
+DistilBERT,within,facebook/react,0.7252340352162993
+DistilBERT,within,microsoft/vscode,0.6931570533114652
+DistilBERT,within,opencv/opencv,0.5480470502943455
+DistilBERT,within,tensorflow/tensorflow,0.6172603011527903
+DistilBERT,mixed,bitcoin/bitcoin,0.715579000440315
+DistilBERT,mixed,facebook/react,0.8091720768749758
+DistilBERT,mixed,microsoft/vscode,0.7487033161957716
+DistilBERT,mixed,opencv/opencv,0.7822479513391863
+DistilBERT,mixed,tensorflow/tensorflow,0.8467762890527117
+DistilBERT,unseen,bitcoin/bitcoin,0.6791921171409481
+DistilBERT,unseen,facebook/react,0.7531524293185781
+DistilBERT,unseen,microsoft/vscode,0.5774261658066786
+DistilBERT,unseen,opencv/opencv,0.6413452486761014
+DistilBERT,unseen,tensorflow/tensorflow,0.6316282065339823

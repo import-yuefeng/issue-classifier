@@ -7,7 +7,7 @@ as well as LLMs at a fraction of the cost, and does that hold on projects they h
 
 - **RQ1 – Quality vs cost:** how do TF-IDF models, transformers and LLMs compare on F1, speed and size?
 - **RQ2 – Unseen projects:** how much worse is each model on a project it was not trained on?
-- **RQ3 – Confidence routing:** can confident predictions be auto-labelled and uncertain ones sent to a human or LLM? *(in progress)*
+- **RQ3 – Confidence routing:** can confident predictions be auto-labelled and uncertain ones sent to a human or LLM?
 
 ## Repository layout
 
@@ -16,7 +16,7 @@ issue-classifier/
 ├── README.md            this file
 ├── requirements.txt     shared Python dependencies
 ├── nlbse24/             main study on the NLBSE'24 benchmark (3,000 issues, 5 repos)
-└── nlbse23/             extension: train on a large NLBSE'23 subset, test on NLBSE'24 (in progress)
+└── nlbse23/             extension: train on a large NLBSE'23 subset, test on NLBSE'24
 ```
 
 Each folder is self-contained (its own data, code and results) and has its own README.

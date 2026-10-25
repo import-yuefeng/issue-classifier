@@ -18,11 +18,13 @@ nlbse24/
 │   └── transformer.py        fine-tuned DistilBERT
 ├── analysis/
 │   ├── compare_results.py    one summary table of all models
-│   └── stats.py              bootstrap 95% CIs and paired significance tests
+│   ├── stats.py              bootstrap 95% CIs and paired significance tests
+│   ├── routing.py            RQ3: calibration (ECE), selective labelling, LR→DistilBERT cascade
+│   └── errors.py             confusion matrices, per-class and per-repo F1
 └── results/
     ├── scores/               one row per experiment (model × setup × repo [× seed])
     ├── predictions/          one row per test issue: true label, prediction, probabilities
-    ├── stats/                confidence_intervals.csv, paired_tests.csv
+    ├── stats/                confidence intervals, paired tests, routing (RQ3) and error-analysis tables
     └── ablations/strip_tags/ same experiments with "[...]" title tags removed
 ```
 
@@ -67,6 +69,8 @@ python -m models.transformer             # DistilBERT: 45 runs (3 setups × 5 re
 
 python -m analysis.compare_results       # summary table
 python -m analysis.stats                 # confidence intervals + significance tests
+python -m analysis.routing               # RQ3: calibration, selective labelling, cascade
+python -m analysis.errors                # confusion matrices, per-class and per-repo F1
 ```
 
 Or run everything with `./reproduce.sh` (TF-IDF takes seconds; DistilBERT about 1.5 hours on an Apple M3 Max GPU).
@@ -86,6 +90,25 @@ Or run everything with `./reproduce.sh` (TF-IDF takes seconds; DistilBERT about 
   significantly worse within-project (p < 0.001), and statistically tied in the mixed setup (p = 0.58).
 - Cost (within-project): TF-IDF trains in < 0.5 s, predicts in < 1 ms per issue and is < 1.5 MB;
   DistilBERT trains in ~27 s, predicts in 8.9 ms per issue and is 268 MB.
+
+### RQ3: confidence routing (`results/stats/`)
+
+- **Selective labelling** (`selective_accuracy.csv`): auto-labelling only the 50% most confident issues
+  raises accuracy on unseen projects from 0.668 to 0.775 for DistilBERT (0.595 to 0.696 for LR); with the
+  project seen (mixed), 50% coverage gives 0.898 (DistilBERT) and 0.892 (LR).
+- **Cascade** (`cascade.csv`), LR first and DistilBERT for issues where LR's confidence is below a threshold:
+  on unseen projects, threshold 0.5 matches DistilBERT (0.657 vs 0.656) while sending 68% of issues to it
+  (6.2 vs 9.1 ms per issue). In the mixed setup, threshold 0.6 beats both models alone (0.785 vs 0.780 and 0.761).
+  Within-project the cascade does not help: LR alone is best.
+- **Calibration** (`calibration.csv`): LR is under-confident (mean confidence 0.57 vs accuracy 0.74
+  within-project, ECE 0.18), so its raw probabilities should not be read as accuracy estimates.
+
+### Error analysis (`results/stats/`)
+
+- Features are the easiest class in every setup. On unseen projects, bugs are most often mislabelled as
+  questions (29% of bugs for both SVM and DistilBERT).
+- The largest unseen-project drops for the SVM are tensorflow (0.841 → 0.565), vscode (0.707 → 0.482) and
+  react (0.816 → 0.635).
 
 ## Reproducibility
 
