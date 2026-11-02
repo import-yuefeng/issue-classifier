@@ -110,6 +110,26 @@ Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 
 - The largest unseen-project drops for the SVM are tensorflow (0.841 → 0.565), vscode (0.707 → 0.482) and
   react (0.816 → 0.635).
 
+## Data augmentation
+
+`src/augment.py` creates labelled copies of training issues; `python -m src.build_augmented` applies it to the
+NLBSE'24 training split (the test set is never augmented) and writes `data/augmented/issues_train_aug.csv`
+(2 copies per issue, 3,000 rows) and `results/stats/augmentation_summary.csv`. The same method is used for the
+NLBSE'23 subset (see `nlbse23/README.md`).
+
+| Step | What it does | Why |
+|---|---|---|
+| Template dropout | drops template headings ("### Repro steps") and, at random, whole "(automated)" sections | models lean on each project's issue template |
+| Project masking | react, vscode, tensorflow, opencv, bitcoin (and short forms) -> `projecttoken` | project names do not transfer to an unseen project |
+| Random deletion | deletes each word with probability 0.1 (EDA) | wording variety |
+| Random swap | swaps one word pair per 20 words (EDA) | wording variety |
+
+Code, link and project placeholders are never deleted or moved. 98.7% of the copies differ from the original
+cleaned text, 68.5% contain a masked project name, and the copies are about 13% shorter (122 vs 141 words).
+Labels stay balanced (1,000 per class). Rebuilding gives a byte-identical file.
+
+The models have **not** been retrained on the augmented data yet, so all results above are without augmentation.
+
 ## Reproducibility
 
 - Seeds: 42 for all models; DistilBERT is also run with seeds 43 and 44.
