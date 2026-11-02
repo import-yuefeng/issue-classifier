@@ -28,11 +28,13 @@ nlbse23/
 ├── data/
 │   ├── README.md                 how the subset was built + download instructions
 │   ├── nlbse23_subset_50k.csv.gz the training subset (committed)
+│   ├── nlbse23_subset_50k_aug.csv.gz augmented copies of the subset (committed)
 │   └── raw/                      original NLBSE'23 files (git-ignored, ~1.8 GB)
 ├── src/
 │   ├── build_subset.py           builds the subset from the raw data
 │   ├── common.py                 loads training sizes + NLBSE'24 test set, reusing nlbse24 cleaning
-│   └── check_quality.py          data-quality comparison with NLBSE'24
+│   ├── check_quality.py          data-quality comparison with NLBSE'24
+│   └── build_augmented.py        augments the subset (same method as nlbse24)
 ├── reproduce.sh                  runs everything in order (--fast skips DistilBERT)
 ├── models/                       tfidf_logreg.py, tfidf_svm.py, tfidf_random_forest.py, transformer.py
 ├── analysis/
@@ -50,6 +52,24 @@ python -m models.tfidf_svm               # also tfidf_logreg, tfidf_random_fores
 python -m models.transformer             # DistilBERT, 4 sizes × 3 seeds (~5 h); resumes if stopped
 python -m analysis.compare_with_nlbse24
 ```
+
+## Data augmentation
+
+`python -m src.build_augmented` applies the same method as the main study (`nlbse24/src/augment.py`:
+template dropout, project masking, random word deletion and swap; see `nlbse24/README.md`) to the
+50k subset, 2 copies per issue (100,000 rows, about 30 s). The sizes are nested, so
+`load_train_augmented(n)` in `src/common.py` returns the copies of exactly the issues in `load_train(n)`:
+
+| Training size | Augmented copies | Mean words, original → augmented |
+|---|---|---|
+| 1.2k | 2,400 | 92 → 82 |
+| 5k | 10,000 | 94 → 83 |
+| 20k | 40,000 | 95 → 84 |
+| 50k | 100,000 | 93 → 82 |
+
+Labels stay balanced. Only 0.2% of copies contain a masked project name, since the NLBSE'24 projects
+were already filtered out of the subset. The NLBSE'24 test set is never augmented. The models have
+**not** been retrained on the augmented data yet, so all results below are without augmentation.
 
 ## Results (macro-F1 on the NLBSE'24 test set, averaged over the 5 repos)
 
