@@ -19,6 +19,7 @@ from sklearn.metrics import accuracy_score, f1_score
 HERE = os.path.dirname(os.path.abspath(__file__))
 NLBSE24_DIR = os.path.join(HERE, "..", "..", "nlbse24")
 SUBSET_FILE = os.path.join(HERE, "..", "data", "nlbse23_subset_50k.csv.gz")
+AUG_FILE = os.path.join(HERE, "..", "data", "nlbse23_subset_50k_aug.csv.gz")    # src/build_augmented.py
 
 SIZES = (1_200, 5_000, 20_000, 50_000)   # learning-curve training sizes
 
@@ -37,6 +38,13 @@ def load_train(n=50_000):
     df = df.groupby("label").head(-(-n // 3)).head(n)        # nested: smaller sizes are subsets of larger ones
     df["text"] = [clean(t, b) for t, b in zip(df.title, df.body)]
     return df.reset_index(drop=True)
+
+
+def load_train_augmented(n=50_000):
+    """Augmented copies of exactly the issues in load_train(n) (2 per issue), with a 'text' column."""
+    ids = set(load_train(n).id)
+    aug = pd.read_csv(AUG_FILE, dtype={"text": str}).fillna({"text": ""})
+    return aug[aug.id.isin(ids)].reset_index(drop=True)
 
 
 def load_test():
