@@ -17,3 +17,4 @@ if [[ "${1:-}" != "--fast" ]]; then
 fi
 
 python -m analysis.compare_with_nlbse24
+python -m src.build_augmented        # augmented training data (not used for training yet)
