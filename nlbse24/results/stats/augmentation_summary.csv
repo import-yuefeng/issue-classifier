@@ -1,0 +1,2 @@
+dataset,original_issues,augmented_issues,copies_per_issue,label_counts,mean_words_original,mean_words_augmented,changed_share,masked_share
+NLBSE'24 train,1500,3000,2,"{'bug': 1000, 'feature': 1000, 'question': 1000}",140.6,121.8,0.987,0.685
