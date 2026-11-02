@@ -19,3 +19,4 @@ python -m analysis.compare_results
 python -m analysis.stats
 python -m analysis.routing     # RQ3: calibration, selective labelling, cascade
 python -m analysis.errors      # confusion matrices, per-class and per-repo F1
+python -m src.build_augmented  # augmented training data (not used for training yet)
