@@ -14,6 +14,7 @@ Placeholder tokens (codetoken, urltoken, projecttoken) are never deleted or move
 import re
 
 import numpy as np
+import pandas as pd
 
 SEED = 42
 P_HEADING = 0.5       # chance of dropping each template heading line
@@ -58,3 +59,26 @@ def swap_words(words, rng):
         i, j = rng.choice(free, 2, replace=False)
         words[i], words[j] = words[j], words[i]
     return words
+
+
+def augment_issue(title, body, rng, clean):
+    """One augmented copy of an issue, as cleaned text (clean = the shared cleaning function)."""
+    title, body = mask_projects(title), mask_projects(drop_template(body, rng))
+    words = clean(title, body).split()
+    return " ".join(swap_words(delete_words(words, rng), rng))
+
+
+def augment_frame(df, clean, n_copies=2, seed=SEED):
+    """n_copies augmented copies of every row of df (columns title, body, label).
+
+    Returns one row per copy with the original row's other columns, plus 'copy' (1..n) and the
+    augmented 'text'. Each (row position, copy) has its own random stream, so rebuilding gives
+    identical copies.
+    """
+    rows = []
+    for copy in range(1, n_copies + 1):
+        for i, r in enumerate(df.itertuples(index=False)):
+            rng = np.random.default_rng([seed, copy, i])
+            rows.append({**r._asdict(), "copy": copy,
+                         "text": augment_issue(r.title or "", r.body or "", rng, clean)})
+    return pd.DataFrame(rows)
