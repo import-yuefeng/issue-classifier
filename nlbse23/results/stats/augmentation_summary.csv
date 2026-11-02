@@ -1,0 +1,5 @@
+train_size,augmented_issues,label_counts,mean_words_original,mean_words_augmented,masked_share
+1200,2400,"{'bug': 800, 'feature': 800, 'question': 800}",92.3,81.5,0.002
+5000,10000,"{'bug': 3332, 'feature': 3334, 'question': 3334}",94.1,83.1,0.003
+20000,40000,"{'bug': 13334, 'feature': 13334, 'question': 13332}",94.9,83.9,0.002
+50000,100000,"{'bug': 33332, 'feature': 33334, 'question': 33334}",92.9,82.1,0.002
