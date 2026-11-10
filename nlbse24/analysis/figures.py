@@ -44,10 +44,10 @@ SHORT = {"Logistic Regression": "LR", "Linear SVM": "SVM", "Linear SVM (word+cha
 
 
 def short_name(model):
-    """'llama3.1:8b local (3-shot)' -> 'llama3.1:8b 3-shot'; 'Claude opus-5-5 (0-shot)' -> 'opus-5-5 0-shot'."""
+    """'llama3.1:8b local (3-shot)' -> 'llama3.1:8b 3-shot'."""
     if model in SHORT:
         return SHORT[model]
-    return model.replace("Claude ", "").replace(" local", "").replace(" (", " ").rstrip(")")
+    return model.replace(" local", "").replace(" (", " ").rstrip(")")
 
 
 def place_labels(ax, points, color=INK_2):

@@ -5,5 +5,3 @@ scikit-learn==1.9.1
 torch==2.14.1
 transformers==5.19.0
 matplotlib==3.9.4    # only for nlbse24/analysis/figures.py
-# Optional, only for `models/llm.py --backend anthropic` (paid Claude API; not used for the committed results):
-# anthropic==0.125.0

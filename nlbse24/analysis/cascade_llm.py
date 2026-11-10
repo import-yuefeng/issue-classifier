@@ -139,7 +139,7 @@ def main():
     args = ap.parse_args()
     files = [args.llm] if args.llm else sorted(glob.glob(os.path.join(PRED_DIR, "llm_*.csv")))
     if not files:
-        print("No LLM predictions found. Run models/llm.py first (Ollama locally, or an Anthropic API key).")
+        print("No LLM predictions found. Run models/llm.py first (Ollama, locally).")
         return
     results = [run(f) for f in files]
     out, tests = pd.concat(r[0] for r in results), pd.concat(r[1] for r in results)

@@ -23,7 +23,7 @@ python -m src.build_augmented  # augmented training data (not used for training 
 python -m analysis.error_examples  # real issues both SVM and DistilBERT get wrong
 python -m models.tfidf_adapt   # few labelled issues from a new project (~10 min)
 
-# LLM baseline: slow (~45 min locally with Ollama) or paid (Claude API),
+# LLM baseline: slow (~45 min locally with Ollama),
 # so it is not re-run here; its predictions are committed. To re-run:
 #   python -m models.llm --backend ollama
 python -m analysis.cascade_llm # LR -> DistilBERT -> LLM (skipped if there are no LLM predictions)
