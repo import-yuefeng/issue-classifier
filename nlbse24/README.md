@@ -16,7 +16,7 @@ nlbse24/
 │   ├── tfidf_svm.py          TF-IDF + Linear SVM
 │   ├── tfidf_random_forest.py  TF-IDF + Random Forest
 │   ├── transformer.py        fine-tuned DistilBERT
-│   ├── llm.py                LLM baseline (Claude, zero-/few-shot): F1 + tokens, $ and latency per issue
+│   ├── llm.py                LLM baseline (local Llama 3.1 8B via Ollama, zero-/few-shot): F1, tokens and latency per issue
 │   └── tfidf_adapt.py        few labelled issues from a new project (random / active learning)
 ├── analysis/
 │   ├── compare_results.py    one summary table of all models
@@ -85,10 +85,9 @@ python -m models.tfidf_adapt             # few-label adaptation (~10 min)
 
 # LLM baseline
 python -m models.llm --backend ollama    # free local LLM (needs `ollama serve` + `ollama pull llama3.1:8b`; ~45 min)
-python -m models.llm --dry-run           # free: shows the prompt and estimates the Claude cost
-python -m models.llm --limit 10          # pilot on 10 issues per repo (~$0.20)
-python -m models.llm                     # zero-shot, all 1,497 issues (~$5 with Claude Opus 5.5)
-python -m models.llm --shots 3           # few-shot (~$12)
+python -m models.llm --dry-run           # shows the prompt, no model calls
+python -m models.llm --limit 10          # pilot on 10 issues per repo
+python -m models.llm --shots 3           # few-shot: 3 examples per label (not run)
 python -m analysis.cascade_llm           # LR → DistilBERT → LLM cascade
 
 python -m analysis.figures               # results/figures/*.png
@@ -119,7 +118,8 @@ Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 
   project seen (mixed), 50% coverage gives 0.898 (DistilBERT) and 0.892 (LR).
 - **Cascade** (`cascade.csv`), LR first and DistilBERT for issues where LR's confidence is below a threshold:
   on unseen projects, threshold 0.5 matches DistilBERT (0.657 vs 0.656) while sending 68% of issues to it
-  (6.2 vs 9.1 ms per issue). In the mixed setup, threshold 0.6 beats both models alone (0.785 vs 0.780 and 0.761).
+  (6.2 vs 9.1 ms per issue). In the mixed setup, threshold 0.6 gives 0.785 vs 0.780 for DistilBERT alone; these thresholds are picked on
+  the test set, so see *RQ3 without test-set tuning* below for the leave-one-repo-out result (0.793, p = 0.008).
   Within-project the cascade does not help: LR alone is best.
 - **Calibration** (`calibration.csv`): LR is under-confident (mean confidence 0.57 vs accuracy 0.74
   within-project, ECE 0.18), so its raw probabilities should not be read as accuracy estimates.
@@ -170,8 +170,7 @@ An LLM labels each test issue with **no training** (zero-shot): the prompt gives
 definitions and the issue (title + body, template comments removed, body cut at 4,000 characters).
 We ran **Llama 3.1 8B locally and for free through [Ollama](https://ollama.com)** (`--backend ollama`,
 temperature 0, fixed seed, output constrained to the JSON label schema) on an Apple M5 laptop (16 GB).
-The same script also supports Claude through the Anthropic API (`--backend anthropic`, ~$5 for all
-1,497 issues with Claude Opus 5.5), which we did not run (no API key). A 3-shot run was not done.
+A 3-shot run was not done.
 Its predictions do not depend on the setup, so the same 0.677 appears under within / mixed / unseen.
 
 | | Within | Mixed (seen) | Unseen | Cost per issue |
