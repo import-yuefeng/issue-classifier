@@ -17,7 +17,7 @@ python -m analysis.compare_results
 python -m analysis.routing     # RQ3: calibration, selective labelling, cascade
 python -m analysis.routing_cv  # RQ3 without test-set tuning: leave-one-repo-out calibration + thresholds
 python -m analysis.errors      # confusion matrices, per-class and per-repo F1
-python -m src.build_augmented  # augmented training data (not used for training yet)
+python -m src.build_augmented  # augmented training data 
 python -m analysis.error_examples  # real issues both SVM and DistilBERT get wrong
 python -m models.tfidf_adapt   # few labelled issues from a new project (~10 min)
 
