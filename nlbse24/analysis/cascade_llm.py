@@ -1,20 +1,9 @@
-# Three-level cascade: Logistic Regression -> DistilBERT -> LLM, with a budget on LLM calls.
+# Three-level cascade LR -> DistilBERT -> LLM (and LR -> LLM): each model answers if confident,
+# otherwise passes the issue on. Thresholds are chosen leave-one-repo-out under a cap on the share
+# of issues sent to the LLM. Also paired bootstrap tests vs DistilBERT and the LLM alone.
 #
-# Each issue is labelled by LR if LR's (temperature-scaled) confidence is >= t1; otherwise by
-# DistilBERT if its confidence is >= t2; otherwise by the LLM. Also the two-level LR -> LLM cascade.
-#
-# For each LLM budget (the share of issues allowed to reach the LLM) the thresholds are chosen
-# leave-one-repo-out, exactly like analysis/routing_cv.py: for repo r, the best (t1, t2) on the
-# other 4 repos whose LLM share there stays within the budget, applied once to r.
-#
-# Cost per issue: local models in ms (results/scores/), the LLM in ms and USD from the tokens it
-# actually used (results/predictions/llm_*.csv). Needs models/llm.py to have been run first.
-#
-# Paired bootstrap tests (cascade_llm_tests.csv): the LLM alone vs DistilBERT and vs the Linear SVM,
-# and the honest three-level cascade at a few budgets vs DistilBERT alone and vs the LLM alone.
-#
-#   python -m analysis.cascade_llm                 # every results/predictions/llm_*.csv
-#   python -m analysis.cascade_llm --llm FILE      # one specific LLM prediction file
+#   python -m analysis.cascade_llm              # every results/predictions/llm_*.csv
+#   python -m analysis.cascade_llm --llm FILE   # one LLM prediction file
 import argparse
 import glob
 import os
@@ -49,7 +38,7 @@ def run(llm_file):
         lr = calibrate_loro(lr_all[lr_all.setup == setup].reset_index(drop=True))
         L = llm[llm.setup == setup].reset_index(drop=True)
         assert (L.label.values == lr.label.values).all(), f"{llm_name}: rows are not aligned with the other models"
-        # cost per issue: measured throughput from the scores file (requests run in parallel), else latency
+        # cost per issue: throughput if measured, else latency
         llm_ms = (pd.read_csv(llm_scores).predict_ms_per_issue.mean() if os.path.exists(llm_scores)
                   else L.latency_ms.mean())
         llm_usd = L.usd.mean()
@@ -60,7 +49,7 @@ def run(llm_file):
             bert = calibrate_loro(b.reset_index(drop=True))
             assert (bert.label.values == lr.label.values).all()
             bert_frames.append(bert)
-            # every (t1, t2): per-repo F1, per-repo share reaching DistilBERT and the LLM
+            # every (t1, t2): per-repo F1 and share sent on
             table = {}
             for t1 in GRID:
                 to_bert = (lr.conf_cal < t1).to_numpy()
@@ -70,7 +59,7 @@ def run(llm_file):
                     d = lr[["repo", "label"]].assign(pred=pred, b=to_bert, l=to_llm)
                     table[(t1, t2)] = {r: (f1_score(g.label, g.pred, average="macro"), g.b.mean(), g.l.mean())
                                        for r, g in d.groupby("repo")}
-            # two-level LR -> LLM: DistilBERT never answers (t2 = 1.01 sends all its issues on)
+            # two-level LR -> LLM (t2 = 1.01 skips DistilBERT)
             for t1 in GRID:
                 to_llm = (lr.conf_cal < t1).to_numpy()
                 d = lr[["repo", "label"]].assign(pred=np.where(to_llm, L.pred, lr.pred), l=to_llm)

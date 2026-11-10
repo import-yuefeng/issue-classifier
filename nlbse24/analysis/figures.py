@@ -1,11 +1,7 @@
-# Figures for the report / slides, from the committed result files (no models are run).
+# Report figures from the committed results (no models are run):
+# cost_vs_quality, learning_curve, adaptation and per_repo_drop (.png).
 #
-#   1. cost_vs_quality.png   macro-F1 vs prediction cost per issue (log scale), one panel per setup
-#   2. learning_curve.png    unseen-project F1 vs amount of training data from other projects (NLBSE'23)
-#   3. adaptation.png        F1 vs number of labelled issues from the new project (models/tfidf_adapt.py)
-#   4. per_repo_drop.png     per-repo F1 when the project is seen (mixed) vs unseen
-#
-#   python -m analysis.figures          -> results/figures/
+#   python -m analysis.figures   # -> results/figures/
 import glob
 import os
 
@@ -21,8 +17,7 @@ from src.common import RESULTS_DIR, SCORES_DIR, SETUPS, STATS_DIR  # noqa: E402
 FIG_DIR = os.path.join(RESULTS_DIR, "figures")
 NLBSE23 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "nlbse23", "results")
 
-# Reference categorical palette, first three slots (validated colour-blind safe as a set),
-# plus neutral inks. Text never uses series colours.
+# colour-blind-safe series colours + neutral inks
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 INK, INK_2, MUTED, GRID = "#0b0b0b", "#52514e", "#8a8984", "#e4e3df"
 SURFACE = "#fcfcfb"
@@ -51,8 +46,7 @@ def short_name(model):
 
 
 def place_labels(ax, points, color=INK_2):
-    """Direct labels to the right of each point; a label that would collide with one already
-    placed (close in log-x and y) is moved below its point instead."""
+    """Label each point on its right, or below it if that would overlap."""
     placed = []
     for x, y, text in sorted(points, key=lambda p: -p[1]):
         lx = np.log10(x)

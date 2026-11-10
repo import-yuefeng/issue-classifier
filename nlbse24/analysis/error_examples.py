@@ -1,9 +1,5 @@
-# Real examples of the most common unseen-project error (bug labelled as question), for the report.
-#
-# Picks test issues that BOTH the Linear SVM and DistilBERT (majority over 3 seeds) get wrong in
-# the unseen setup, grouped by (true label -> predicted label), and writes their titles and the
-# start of their bodies to results/stats/error_examples.csv. Reading them shows *why* the models
-# fail: e.g. bug reports written as questions ("Is it expected that ...?").
+# Real test issues that both the SVM and DistilBERT get wrong on unseen projects
+# -> results/stats/error_examples.csv.
 #
 #   python -m analysis.error_examples
 import os

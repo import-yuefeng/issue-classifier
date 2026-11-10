@@ -1,8 +1,7 @@
-# Uses the same data, cleaning and within/unseen splits as the TF-IDF baselines
-# (load_data from common.py), so results are directly comparable.
+# Fine-tuned DistilBERT on the same data, cleaning and setups as the TF-IDF models.
 #
-#   python -m models.transformer                        # DistilBERT, all setups, 3 seeds
-#   python -m models.transformer --quick                # 1 split, 1 epoch: checks setup + timing
+#   python -m models.transformer           # all setups, 3 seeds
+#   python -m models.transformer --quick   # 1 split, 1 epoch: setup check
 import argparse
 import os
 import random
@@ -18,7 +17,7 @@ from transformers.utils import logging as hf_logging
 
 from src.common import PRED_DIR, SCORES_DIR, SEED, SETUPS, load_data, train_split
 
-# Fixed hyperparameters (standard fine-tuning values, NOT tuned on the test set)
+# standard fine-tuning values, not tuned on the test set
 MAX_LEN = 512        # 89% of issues fit; longer ones are truncated
 EPOCHS = 3
 BATCH_SIZE = 16
@@ -103,7 +102,7 @@ def run_once(model_name, tr, te, labels, seed, epochs):
         "predict_ms_per_issue": predict_ms,
         "model_size_mb": size_mb,
     }
-    # per-issue predictions + probabilities, needed for calibration / routing (RQ3)
+    # per-issue predictions + probabilities (for RQ3)
     preds = pd.DataFrame(probs, columns=[f"p_{l}" for l in labels])
     preds.insert(0, "pred", pred)
     preds.insert(0, "label", te.label.values)

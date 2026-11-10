@@ -1,8 +1,4 @@
-# Bootstrap 95% confidence intervals + paired bootstrap tests between models.
-#
-# Uses the per-issue predictions in results/predictions/. Test issues are resampled
-# with replacement *within each repo*; macro-F1 is computed per repo and averaged over
-# the 5 repos (and over seeds for transformers), exactly like the reported scores.
+# Bootstrap 95% CIs and paired tests, resampling test issues within each repo.
 #
 #   python -m analysis.stats
 import glob
@@ -76,7 +72,7 @@ def main():
     print(ci.assign(ci=ci.ci_low.astype(str) + "–" + ci.ci_high.astype(str))
             .pivot(index="model", columns="setup", values="ci")[list(SETUPS)].to_string())
 
-    # paired test: best transformer vs best TF-IDF model in each setup
+    # best transformer vs best TF-IDF model, per setup
     tests = []
     for setup, b in boots.items():
         best = lambda pref: max((m for m in b if m.startswith(pref)), key=lambda m: b[m].mean(), default=None)

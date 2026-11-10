@@ -1,12 +1,5 @@
-# RQ3 - confidence-aware routing, from the per-issue probabilities in results/predictions/.
-#
-#  1. calibration: expected calibration error (ECE) of each model's top-class confidence
-#  2. selective labelling: auto-label only the most confident X% of issues (the rest go to a
-#     human) and measure accuracy on the auto-labelled part
-#  3. cascade: Logistic Regression labels issues it is confident about, the rest go to
-#     DistilBERT; macro-F1, share escalated and average cost per issue for each threshold
-#
-# Scores are per repo, then averaged over the 5 repos (and over seeds for DistilBERT).
+# RQ3: calibration (ECE), selective labelling (accuracy on the most confident X%) and the
+# LR -> DistilBERT cascade at every threshold, averaged over repos (and seeds).
 #
 #   python -m analysis.routing
 import os
@@ -70,7 +63,7 @@ def main():
                 curve.append({"setup": setup, "model": name, "coverage": c,
                               "selective_accuracy": per_repo_mean(d, lambda g: selective_accuracy(g, c))})
 
-        # cascade: rows of LR and of each DistilBERT seed are in the same test order
+        # cascade (LR and DistilBERT rows are in the same order)
         lr = preds["tfidf_logistic_regression"]
         lr = lr[lr.setup == setup].reset_index(drop=True)
         bert = preds["transformer_distilbert"]
