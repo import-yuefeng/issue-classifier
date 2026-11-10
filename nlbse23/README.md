@@ -69,7 +69,6 @@ template dropout, project masking, random word deletion and swap; see `nlbse24/R
 
 Labels stay balanced. Only 0.2% of copies contain a masked project name, since the NLBSE'24 projects
 were already filtered out of the subset. The NLBSE'24 test set is never augmented. The models have
-**not** been retrained on the augmented data yet, so all results below are without augmentation.
 
 ## Results (macro-F1 on the NLBSE'24 test set, averaged over the 5 repos)
 
