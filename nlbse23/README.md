@@ -93,3 +93,32 @@ DistilBERT seed spread is small (std 0.017 at 1.2k, 0.004 at 5k–50k).
   issues from the test project. DistilBERT keeps a clear lead over TF-IDF (+8 to +9 points at 20k–50k).
 - Cost at 50k: LR/SVM train in seconds and are ~17 MB; Random Forest is ~337 MB. DistilBERT is ~268 MB,
   predicts in ~8 ms per issue and takes ~67 min to train on 50k issues (28 min on 20k) on an M3 Max (MPS).
+
+### Beyond 50k: 100k and 214k issues (`models/tfidf_large.py`, `results/large/`)
+
+The linear models flatten out between 20k and 50k. Is that the limit, or does more data still help? We
+extended the learning curve to 100k and to 214,875 issues (the largest balanced subset: limited by the
+number of questions). Each run is compared with the same model at 50k by a paired bootstrap on the same test issues.
+
+| Model | 50k | 100k | 214k | 214k − 50k (95% CI) | Train time at 214k | Size at 214k |
+|---|---|---|---|---|---|---|
+| Logistic Regression | 0.622 | 0.643 | **0.649** | +2.7 points (+1.3 to +4.1), p = 0.001 | 80 s | 60 MB |
+| Linear SVM | 0.625 | 0.647 | 0.648 | +2.2 points (+0.4 to +3.9), p = 0.012 | 20 s | 60 MB |
+
+- **More data still helps, but with strongly diminishing returns**: quadrupling the data (50k → 214k) adds
+  about 2–3 points, and almost all of that gain comes from 50k → 100k.
+- Even at 214k, TF-IDF stays about 12.5 points below the NLBSE'24 mixed setup (0.761–0.774), where the model
+  has seen 300 issues *from the test project*. A few hundred in-project issues are worth more than
+  ~200,000 issues from other projects (see `nlbse24/` few-label adaptation for how few are needed).
+- DistilBERT at 50k (0.705) is still above TF-IDF at 214k (0.649).
+- **Not run: the full imbalanced pool** (1,129,577 issues, `--full`). Word-bigram TF-IDF on 1.1M issues needs
+  about 16 GB of RAM, which is the total memory of our machines. Given the flat 100k → 214k curve, we expect
+  little gain; the script supports it (`python -m models.tfidf_large --full`) for a larger machine.
+
+To rebuild the larger subsets (not committed: 433 MB for the full pool):
+
+```bash
+python -m src.build_subset --size 100000
+python -m src.build_subset --size 214875
+python -m models.tfidf_large
+```

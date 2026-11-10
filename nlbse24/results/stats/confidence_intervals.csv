@@ -1,4 +1,6 @@
 model,setup,macro_f1,ci_low,ci_high
+cascade_lr_distilbert,within,0.739,0.718,0.759
+llm_llama3.1-8b_0shot,within,0.677,0.652,0.697
 tfidf_linear_svm,within,0.755,0.733,0.776
 tfidf_linear_svm_char,within,0.781,0.76,0.801
 tfidf_logistic_regression,within,0.74,0.718,0.761
@@ -6,6 +8,8 @@ tfidf_logistic_regression_char,within,0.762,0.739,0.782
 tfidf_random_forest,within,0.698,0.676,0.719
 tfidf_random_forest_char,within,0.729,0.707,0.749
 transformer_distilbert,within,0.644,0.624,0.661
+cascade_lr_distilbert,mixed,0.793,0.774,0.813
+llm_llama3.1-8b_0shot,mixed,0.677,0.653,0.698
 tfidf_linear_svm,mixed,0.774,0.751,0.794
 tfidf_linear_svm_char,mixed,0.775,0.753,0.796
 tfidf_logistic_regression,mixed,0.761,0.739,0.78
@@ -13,6 +17,8 @@ tfidf_logistic_regression_char,mixed,0.771,0.748,0.791
 tfidf_random_forest,mixed,0.711,0.686,0.732
 tfidf_random_forest_char,mixed,0.709,0.686,0.731
 transformer_distilbert,mixed,0.78,0.761,0.799
+cascade_lr_distilbert,unseen,0.653,0.631,0.672
+llm_llama3.1-8b_0shot,unseen,0.677,0.655,0.698
 tfidf_linear_svm,unseen,0.59,0.564,0.612
 tfidf_linear_svm_char,unseen,0.567,0.542,0.589
 tfidf_logistic_regression,unseen,0.573,0.548,0.595

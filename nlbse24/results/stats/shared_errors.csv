@@ -1,0 +1,7 @@
+label,predicted,issues
+bug,question,71
+question,feature,59
+bug,feature,58
+question,bug,48
+feature,question,36
+feature,bug,13

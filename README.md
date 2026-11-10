@@ -8,6 +8,7 @@ as well as LLMs at a fraction of the cost, and does that hold on projects they h
 - **RQ1 – Quality vs cost:** how do TF-IDF models, transformers and LLMs compare on F1, speed and size?
 - **RQ2 – Unseen projects:** how much worse is each model on a project it was not trained on?
 - **RQ3 – Confidence routing:** can confident predictions be auto-labelled and uncertain ones sent to a human or LLM?
+- **RQ4 – Adapting to a new project:** how many labelled issues from a new project close the unseen-project gap?
 
 ## Repository layout
 
@@ -31,4 +32,17 @@ python -m models.tfidf_svm
 
 ## Results so far
 
-See [nlbse24/README.md](nlbse24/README.md) for the full results table, confidence intervals and cost figures.
+See [nlbse24/README.md](nlbse24/README.md) for the full results table, confidence intervals and cost figures,
+and `nlbse24/results/figures/` for the report figures.
+
+- **RQ1:** on a project the model has seen, TF-IDF (< 1 ms, < 1.5 MB) matches DistilBERT (9 ms, 268 MB) and
+  beats a zero-shot LLM (Llama 3.1 8B, run locally: 0.677) by ~10 points at ~25,000× lower cost. On unseen
+  projects the LLM is the best single model (0.677 vs 0.590 SVM), but not significantly better than DistilBERT.
+- **RQ2:** every model loses 12–21 points on an unseen project. More data from other projects helps, then
+  flattens: 214,875 NLBSE'23 issues reach 0.649 vs 0.761–0.774 when the project is seen.
+- **RQ3:** a calibrated LR → DistilBERT cascade, with thresholds chosen on other repos, beats DistilBERT
+  alone (0.793 vs 0.780, p = 0.008) while sending only 44% of issues to it. Adding the LLM as a third level:
+  0.801 with only 7% of issues reaching the LLM (seen project); on unseen projects it matches the LLM
+  using 28% of the LLM calls and beats it (0.700 vs 0.677, p = 0.012) using 44%.
+- **RQ4:** 50 actively chosen labels from the new project recover 80% of the gap, 100 recover 98%;
+  20 such labels already beat training on 214,875 issues from other projects.

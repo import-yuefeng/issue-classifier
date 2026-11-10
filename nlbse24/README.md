@@ -15,16 +15,24 @@ nlbse24/
 │   ├── tfidf_logreg.py       TF-IDF + Logistic Regression
 │   ├── tfidf_svm.py          TF-IDF + Linear SVM
 │   ├── tfidf_random_forest.py  TF-IDF + Random Forest
-│   └── transformer.py        fine-tuned DistilBERT
+│   ├── transformer.py        fine-tuned DistilBERT
+│   ├── llm.py                LLM baseline (Claude, zero-/few-shot): F1 + tokens, $ and latency per issue
+│   └── tfidf_adapt.py        few labelled issues from a new project (random / active learning)
 ├── analysis/
 │   ├── compare_results.py    one summary table of all models
 │   ├── stats.py              bootstrap 95% CIs and paired significance tests
 │   ├── routing.py            RQ3: calibration (ECE), selective labelling, LR→DistilBERT cascade
-│   └── errors.py             confusion matrices, per-class and per-repo F1
+│   ├── routing_cv.py         RQ3 without test-set tuning: leave-one-repo-out calibration + thresholds
+│   ├── cascade_llm.py        LR → DistilBERT → LLM cascade under an LLM-call budget
+│   ├── errors.py             confusion matrices, per-class and per-repo F1
+│   ├── error_examples.py     real issues that both SVM and DistilBERT get wrong
+│   └── figures.py            report figures → results/figures/
 └── results/
     ├── scores/               one row per experiment (model × setup × repo [× seed])
     ├── predictions/          one row per test issue: true label, prediction, probabilities
     ├── stats/                confidence intervals, paired tests, routing (RQ3) and error-analysis tables
+    ├── adaptation/           few-label adaptation results
+    ├── figures/              PNG figures for the report and slides
     └── ablations/strip_tags/ same experiments with "[...]" title tags removed
 ```
 
@@ -70,7 +78,20 @@ python -m models.transformer             # DistilBERT: 45 runs (3 setups × 5 re
 python -m analysis.compare_results       # summary table
 python -m analysis.stats                 # confidence intervals + significance tests
 python -m analysis.routing               # RQ3: calibration, selective labelling, cascade
+python -m analysis.routing_cv            # RQ3 with thresholds/calibration chosen on other repos only
 python -m analysis.errors                # confusion matrices, per-class and per-repo F1
+python -m analysis.error_examples        # real examples of shared errors
+python -m models.tfidf_adapt             # few-label adaptation (~10 min)
+
+# LLM baseline
+python -m models.llm --backend ollama    # free local LLM (needs `ollama serve` + `ollama pull llama3.1:8b`; ~45 min)
+python -m models.llm --dry-run           # free: shows the prompt and estimates the Claude cost
+python -m models.llm --limit 10          # pilot on 10 issues per repo (~$0.20)
+python -m models.llm                     # zero-shot, all 1,497 issues (~$5 with Claude Opus 5.5)
+python -m models.llm --shots 3           # few-shot (~$12)
+python -m analysis.cascade_llm           # LR → DistilBERT → LLM cascade
+
+python -m analysis.figures               # results/figures/*.png
 ```
 
 Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 5 minutes; DistilBERT about 1.5 hours on an Apple M3 Max GPU).
@@ -109,6 +130,119 @@ Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 
   questions (29% of bugs for both SVM and DistilBERT).
 - The largest unseen-project drops for the SVM are tensorflow (0.841 → 0.565), vscode (0.707 → 0.482) and
   react (0.816 → 0.635).
+- **Shared errors** (`error_examples.py` → `error_examples.csv`, `shared_errors.csv`): 285 of the 1,497
+  unseen-project test issues are wrong *in the same way* for both the SVM and DistilBERT, most often
+  bug → question (71). Many of them are clear bug reports: two tensorflow examples even start with the
+  template line "Issue type: Bug". The models never saw that project's template vocabulary, which is a
+  concrete reason why a few labelled issues from the new project help so much (see few-label adaptation below).
+
+### RQ3 without test-set tuning (`analysis/routing_cv.py`)
+
+`cascade.csv` reports every threshold, so picking its best row tunes the threshold on the test set.
+`routing_cv.py` repeats the analysis with every choice made **leave-one-repo-out**: for each test repo,
+the temperature (calibration) and the escalation threshold are chosen on the other 4 repos only.
+
+**Calibration** (`calibration_cv.csv`): temperature scaling fixes LR's under-confidence.
+
+| Setup | LR ECE before → after | DistilBERT ECE before → after |
+|---|---|---|
+| within | 0.171 → 0.025 | 0.142 → 0.054 |
+| mixed | 0.173 → 0.042 | 0.038 → 0.029 |
+| unseen | 0.116 → 0.032 | 0.089 → 0.029 |
+
+**Cascade LR → DistilBERT, honest thresholds** (`cascade_cv.csv`, `cascade_cv_tests.csv`; calibrated LR confidence):
+
+| Setup | LR alone | DistilBERT alone | Cascade | Sent to DistilBERT | Cost (ms / issue) | Cascade vs best single model |
+|---|---|---|---|---|---|---|
+| within | 0.740 | 0.644 | 0.739 | 14% | 1.3 | tie with LR (p = 0.88) |
+| mixed | 0.761 | 0.780 | **0.793** | 44% | 4.1 (vs 9.2) | **+1.3 points over DistilBERT, p = 0.008** |
+| unseen | 0.573 | 0.656 | 0.653 | 74% | 6.8 (vs 9.1) | tie with DistilBERT (p = 0.32) |
+
+- With the project seen, the cascade is **significantly better than either model alone at less than half
+  of DistilBERT's cost**. This holds with thresholds chosen on other repos, so it is not a test-set artefact.
+- Choosing the threshold on the test set (`cascade_oracle_threshold`) overstates the cascade by only
+  0.3–1.0 points, so the earlier `cascade.csv` conclusions stand.
+- The honest cascade predictions are saved as `predictions/cascade_lr_distilbert.csv`, so `stats.py` gives them CIs.
+
+### LLM baseline (`models/llm.py`, `analysis/cascade_llm.py`)
+
+An LLM labels each test issue with **no training** (zero-shot): the prompt gives the three label
+definitions and the issue (title + body, template comments removed, body cut at 4,000 characters).
+We ran **Llama 3.1 8B locally and for free through [Ollama](https://ollama.com)** (`--backend ollama`,
+temperature 0, fixed seed, output constrained to the JSON label schema) on an Apple M5 laptop (16 GB).
+The same script also supports Claude through the Anthropic API (`--backend anthropic`, ~$5 for all
+1,497 issues with Claude Opus 5.5), which we did not run (no API key). A 3-shot run was not done.
+Its predictions do not depend on the setup, so the same 0.677 appears under within / mixed / unseen.
+
+| | Within | Mixed (seen) | Unseen | Cost per issue |
+|---|---|---|---|---|
+| Linear SVM (TF-IDF) | 0.755 | 0.774 | 0.590 | 0.07 ms |
+| DistilBERT | 0.644 | 0.780 | 0.656 | 9 ms |
+| **Llama 3.1 8B, zero-shot** | 0.677 | 0.677 | 0.677 | **1,853 ms** (throughput, 4 in parallel) |
+
+Paired bootstrap (`cascade_llm_tests.csv`):
+- **Project seen: the cheap models win clearly.** The LLM is 9.7 points below the SVM and 10.4 below
+  DistilBERT (both p = 0.001) while being ~25,000× slower than the SVM.
+- **Unseen project: the LLM is the best single model**, +8.6 points over the SVM (p = 0.001), but only
+  +2.1 over DistilBERT, which is not significant (p = 0.12), at ~200× DistilBERT's cost.
+- The LLM needs no labelled data, so it is the obvious *fallback* for hard issues, not a replacement.
+
+**Three-level cascade LR → DistilBERT → LLM** (`cascade_llm.csv`): each model answers when it is confident,
+otherwise passes the issue on; thresholds chosen leave-one-repo-out under a cap on the share of issues
+sent to the LLM.
+
+| Setup | LLM budget | Sent to LLM | Macro-F1 | vs DistilBERT alone | vs LLM alone | ms per issue |
+|---|---|---|---|---|---|---|
+| mixed | 10% | 7% | **0.801** (best of all models) | +2.1, p = 0.001 | +12.5, p = 0.001 | 131 |
+| unseen | 30% | 28% | 0.688 | +3.2, p = 0.001 | +1.1, p = 0.29 (tie) | 525 |
+| unseen | 50% | 44% | **0.700** | +4.4, p = 0.001 | +2.3, p = 0.012 | 829 |
+| within | 30% | 22% | 0.761 | +11.7, p = 0.001 | +8.5, p = 0.001 | 416 |
+
+- **Routing beats the LLM using it on fewer than half of the issues**: on unseen projects the cascade
+  matches the LLM with 28% of the LLM calls (≈3.5× less LLM compute) and beats it with 44%.
+- With the project seen, sending just 7% of issues to the LLM gives the best score in the whole study (0.801).
+- Within-project, the best single TF-IDF model (SVM word+char, 0.781) is still better than any cascade
+  built on plain LR, so there a well-tuned cheap model alone is enough.
+
+### Few labelled issues from a new project (`models/tfidf_adapt.py`, `results/adaptation/`)
+
+Unseen projects lose 12–21 points, and even 214,875 issues from other projects (`nlbse23/`) only reach
+0.649. So how many labelled issues **from the new project itself** close the gap? Start from the unseen
+setup (other 4 repos, 1,200 issues) and add k issues from the new project's own training split
+(its 300 training issues are the pool; test issues are never used). k = 0 reproduces the unseen
+setup exactly and k = 300 (weight 1) reproduces the mixed setup exactly.
+
+Three ways to pick the k issues: **random** (10 seeds), **uncertainty** (active learning: retrain, then
+label the 10 issues the model is least sure about, repeat), and **target only** (the k issues and nothing
+from other projects). Weight 5 = the new project's issues count 5× in training.
+
+Macro-F1, mean of 5 repos (`summary.csv`):
+
+| k labelled issues from the new project | 0 | 10 | 20 | 50 | 100 | 200 | 300 |
+|---|---|---|---|---|---|---|---|
+| LR + k random (weight 5) | 0.573 | 0.593 | 0.627 | 0.694 | 0.735 | 0.765 | 0.781 |
+| LR + k most uncertain (weight 5) | 0.573 | 0.598 | **0.659** | **0.722** | **0.756** | **0.790** | 0.781 |
+| LR, only the k issues | – | 0.346 | 0.421 | 0.585 | 0.657 | 0.721 | 0.740 |
+| SVM + k random (weight 5) | 0.590 | 0.621 | 0.648 | 0.706 | 0.740 | 0.764 | 0.772 |
+| SVM + k most uncertain (weight 5) | 0.590 | 0.643 | 0.649 | **0.719** | **0.771** | 0.776 | 0.772 |
+
+- **A few labels beat a huge amount of other-project data.** LR with 20 actively chosen labels from the
+  new project (0.659) already beats LR trained on 214,875 issues from other projects (0.649), and with 50 (0.722)
+  it beats DistilBERT trained on 50,000 (0.705).
+- **Active learning roughly halves the labelling effort.** Share of the unseen → mixed gap recovered by LR:
+  50 uncertain labels recover 80% (random: 65%), 100 recover 98% (random: 86%).
+- **Other-project data still matters when labels are few**: with only the k new-project issues, LR needs
+  about 50 labels just to get back to the unseen level.
+- Practical recipe for a new project: start with the cross-project model, have a maintainer label the
+  ~50–100 issues it is least sure about, retrain (seconds with TF-IDF). That reaches the "project seen" level.
+- Caveat: k, the weight and the strategy are compared on the test set; the curves are reported in full
+  rather than one tuned point, and all strategies were fixed before running.
+
+
+### Figures (`analysis/figures.py` → `results/figures/`)
+
+`cost_vs_quality.png` (F1 vs cost, log scale, per setup), `learning_curve.png` (NLBSE'23 1.2k → 214k),
+`adaptation.png` (few-label adaptation), `per_repo_drop.png` (seen vs unseen per repo).
 
 ## Data augmentation
 
@@ -138,6 +272,11 @@ The models have **not** been retrained on the augmented data yet, so all results
 - Tested with Python 3.14.7, pandas 3.0.6, scikit-learn 1.9.1, numpy 2.5.3, torch 2.14.1,
   transformers 5.19.0 on macOS (Apple M3 Max, MPS). Small numeric differences are possible on other
   hardware for DistilBERT; TF-IDF results are deterministic. Versions are pinned in `requirements.txt`.
+- The routing-CV, adaptation, LLM, error-example and figure results (added 10 Nov 2026) were produced with
+  Python 3.9.6, pandas 2.3.3, scikit-learn 1.6.1, numpy 2.0.2, matplotlib 3.9.4, and Ollama 0.40.15 with
+  `llama3.1:8b` on an Apple M5 (16 GB). As a check, `analysis.stats` re-run in that
+  environment reproduced the committed confidence intervals and paired tests exactly, and the adaptation
+  run reproduces the committed unseen (k = 0) and mixed (k = 300) scores.
 - Checked on 25 Oct 2026: a fresh clone running `./reproduce.sh --fast` in both folders reproduced every
   committed result file exactly (timing columns aside), and `python -m src.build_subset` rebuilt the
   NLBSE'23 subset byte-for-byte (SHA-256 `ec142389…`).
