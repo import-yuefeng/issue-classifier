@@ -16,3 +16,6 @@ nlbse23/data/raw/
 nlbse23/data/nlbse23_full.csv.gz
 nlbse23/data/nlbse23_subset_*k.csv.gz
 !nlbse23/data/nlbse23_subset_50k.csv.gz
+
+# Per-issue LLM response cache (same content as results/predictions/llm_*.csv); kept locally so re-runs resume
+nlbse24/results/llm_cache/
