@@ -261,8 +261,6 @@ Code, link and project placeholders are never deleted or moved. 98.7% of the cop
 cleaned text, 68.5% contain a masked project name, and the copies are about 13% shorter (122 vs 141 words).
 Labels stay balanced (1,000 per class). Rebuilding gives a byte-identical file.
 
-The models have **not** been retrained on the augmented data yet, so all results above are without augmentation.
-
 ## Reproducibility
 
 - Seeds: 42 for all models; DistilBERT is also run with seeds 43 and 44.
