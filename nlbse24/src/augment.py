@@ -1,15 +1,7 @@
-"""
-Text data augmentation for issue classification, shared by nlbse24/ and nlbse23/.
+"""Text augmentation shared by nlbse24/ and nlbse23/; each copy keeps its label.
 
-Each augmented copy keeps the original label. Steps on the raw title + body:
-  1. template dropout: drop template section headings ("### Repro steps") and, sometimes,
-     whole automated sections ("### DevTools version (automated)" + its content)
-  2. project masking: replace project names (react, vscode, tensorflow, ...) with "projecttoken"
-These target the unseen-project problem: models learn each project's template and name
-instead of the issue description. Then on the cleaned text (EDA-style, Wei & Zou 2019):
-  3. random deletion: drop each word with probability P_DELETE
-  4. random swap: swap N_SWAPS_PER_20 random word pairs per 20 words
-Placeholder tokens (codetoken, urltoken, projecttoken) are never deleted or moved.
+1. template dropout  2. project names -> projecttoken  3. random deletion  4. random swap (EDA).
+Placeholders (codetoken, urltoken, projecttoken) are never deleted or moved.
 """
 import re
 
@@ -69,12 +61,7 @@ def augment_issue(title, body, rng, clean):
 
 
 def augment_frame(df, clean, n_copies=2, seed=SEED):
-    """n_copies augmented copies of every row of df (columns title, body, label).
-
-    Returns one row per copy with the original row's other columns, plus 'copy' (1..n) and the
-    augmented 'text'. Each (row position, copy) has its own random stream, so rebuilding gives
-    identical copies.
-    """
+    """n_copies augmented copies per row (adds 'copy' and 'text'); seeded per row and copy."""
     rows = []
     for copy in range(1, n_copies + 1):
         for i, r in enumerate(df.itertuples(index=False)):

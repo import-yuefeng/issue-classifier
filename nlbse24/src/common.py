@@ -1,8 +1,4 @@
-"""
-Shared code for the TF-IDF baselines. DO NOT change this file on your own:
-everyone must use the same data loading, cleaning, TF-IDF settings and metrics,
-otherwise our results can't be compared fairly.
-"""
+"""Shared loading, cleaning, TF-IDF settings and metrics, identical for every model."""
 import os
 import pickle
 import re
@@ -22,8 +18,7 @@ STATS_DIR = os.path.join(RESULTS_DIR, "stats")              # confidence interva
 ABLATION_DIR = os.path.join(RESULTS_DIR, "ablations", "strip_tags")
 SEED = 42
 
-# within: train on the test repo only (300) | mixed: train on all 5 repos (1,500)
-# unseen: train on the other 4 repos (1,200). mixed vs unseen = effect of an unseen project
+# within: test repo only (300) | mixed: all 5 repos (1,500) | unseen: other 4 repos (1,200)
 SETUPS = ("within", "mixed", "unseen")
 
 
@@ -40,7 +35,7 @@ def load_data(strip_tags=False):
     train = pd.read_csv(os.path.join(DATA_DIR, "issues_train.csv"))
     test = pd.read_csv(os.path.join(DATA_DIR, "issues_test.csv"))
 
-    # 3 issues appear in both train and test -> drop them from test (leakage)
+    # drop the 3 test issues that are also in train (leakage)
     in_train = set(zip(train.title, train.body))
     test = test[[(t, b) not in in_train for t, b in zip(test.title, test.body)]].reset_index(drop=True)
 
@@ -67,7 +62,7 @@ def make_vectorizer(char=False):
     word = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)
     if not char:
         return word
-    # word + character n-grams: char n-grams cope better with unfamiliar vocabulary
+    # char n-grams help with unfamiliar words
     chars = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=2, sublinear_tf=True)
     return FeatureUnion([("word", word), ("char", chars)])
 
@@ -88,7 +83,7 @@ def run_once(make_clf, tr, te, char=False):
 
     size_mb = len(pickle.dumps((vec, clf))) / 1e6
 
-    # per-issue predictions (+ probabilities where the model has them) for CIs and RQ3
+    # per-issue predictions (+ probabilities) for CIs and RQ3
     preds = pd.DataFrame({"repo": te.repo.values, "label": te.label.values, "pred": pred})
     if hasattr(clf, "predict_proba"):
         for l, p in zip(clf.classes_, clf.predict_proba(X_te).T):
@@ -106,8 +101,7 @@ def run_once(make_clf, tr, te, char=False):
 
 # ---------- 4. All experiments ----------
 def run_experiments(model_name, make_clf):
-    # --strip-tags: title-tag ablation, results go to a separate folder
-    # --char: add character n-grams to TF-IDF (saved as a separate "(word+char)" model)
+    # --strip-tags: title-tag ablation (separate folder); --char: add char n-grams
     strip_tags = "--strip-tags" in sys.argv
     char = "--char" in sys.argv
     scores_dir, pred_dir = ((os.path.join(ABLATION_DIR, "scores"), os.path.join(ABLATION_DIR, "predictions"))

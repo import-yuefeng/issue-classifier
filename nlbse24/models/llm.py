@@ -1,25 +1,12 @@
-# LLM baseline: an LLM classifies each test issue zero-shot or few-shot (no training).
-# The model runs locally and for free through Ollama (https://ollama.com), e.g. Llama 3.1 8B.
+# LLM baseline: a local LLM (Ollama, e.g. Llama 3.1 8B) labels each test issue zero-/few-shot.
+# Few-shot examples come only from the other 4 repos, so predictions are the same in every setup.
 #
-# This is the "expensive" side of RQ1: same 1,497 test issues, same per-repo macro-F1, plus the
-# cost per issue in tokens and latency, measured from the server's own usage numbers.
+#   python -m models.llm --backend ollama            # zero-shot (needs `ollama serve`)
+#   python -m models.llm --backend ollama --shots 3  # few-shot
+#   python -m models.llm --dry-run                   # prompt preview only
+#   python -m models.llm --limit 10                  # pilot: 10 issues per repo
 #
-# The LLM never sees the test project's training issues: few-shot examples are drawn only from
-# the OTHER 4 repos, so it is always an "unseen project" model. Its predictions do not depend on
-# the setup, so the same predictions are written under within / mixed / unseen, which lets the
-# analysis scripts compare it with every setup and use it as the last step of a cascade.
-#
-# Input: title + body, HTML template comments removed, body cut to MAX_BODY_CHARS (marked as
-# "[truncated]"), the same kind of limit DistilBERT has with 512 tokens. No lowercasing: the LLM
-# reads the issue as written.
-#
-#   # free, local (needs `ollama serve` running and `ollama pull llama3.1:8b`):
-#   python -m models.llm --backend ollama                  # Llama 3.1 8B, zero-shot
-#   python -m models.llm --backend ollama --shots 3        # few-shot: 3 examples per label
-#   python -m models.llm --dry-run                         # no model calls: prompt preview
-#   python -m models.llm --limit 10                        # pilot: 10 issues per repo
-#
-# Results are cached per issue in results/llm_cache/ so a stopped run resumes where it left off.
+# Answers are cached in results/llm_cache/, so a stopped run resumes.
 import argparse
 import json
 import os
@@ -88,8 +75,7 @@ OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 
 
 def classify_ollama(model, system, text):
-    """Same prompt through a local Ollama server. temperature 0 + fixed seed = deterministic;
-    `format` constrains the reply to the JSON label schema."""
+    """One issue through Ollama; temperature 0 + fixed seed, reply forced to the label schema."""
     body = {"model": model, "stream": False, "format": SCHEMA,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
             "options": {"temperature": 0, "seed": SEED, "num_ctx": 8192}}
@@ -121,7 +107,7 @@ def main():
     run = f"llm_{re.sub(r'[^A-Za-z0-9.-]', '-', args.model)}_{args.shots}shot"
 
     train, test = load_data()
-    # same row order as every other prediction file: sorted repos, test-file order within a repo
+    # same row order as the other prediction files
     test = pd.concat(test[test.repo == r].head(args.limit) if args.limit else test[test.repo == r]
                      for r in sorted(test.repo.unique())).reset_index(drop=True)
     systems = {r: system_prompt(train, r, args.shots) for r in test.repo.unique()}
@@ -142,7 +128,7 @@ def main():
             for line in f:
                 rec = json.loads(line)
                 done[rec["key"]] = rec
-    # an issue's key: repo + position within the repo's test file + start of the title (guards against reordering)
+    # cache key: repo + position + start of title
     keys = [f"{r}|{i}|{t[:40]}" for r, i, t in
             zip(test.repo, test.groupby("repo").cumcount(), test.title.fillna(""))]
     todo = [i for i, k in enumerate(keys) if k not in done]
@@ -166,8 +152,7 @@ def main():
             if n % 100 == 0:
                 print(f"  {n:,}/{len(todo):,}", flush=True)
 
-    # throughput (wall-clock time / issues) is the fair cost per issue when requests run in parallel;
-    # it is only measured when the whole set is classified in one go (not resumed)
+    # throughput (wall time / issue), only measured on a full, non-resumed run
     tp_file = cache_file.replace(".jsonl", ".throughput.json")
     if todo and len(todo) == len(test) and len(done) == len(test):
         with open(tp_file, "w") as f:
@@ -199,7 +184,7 @@ def main():
                      "refusals": (g.pred == "refusal").sum(),
                      "served_by_fallback": (g.served_model != args.model).sum()})
     scores = pd.concat(pd.DataFrame(rows).assign(setup=s) for s in SETUPS)
-    # pilot runs cover only part of the test set, so they must stay out of the folders the analysis reads
+    # pilot runs go to a separate folder
     scores_dir, pred_dir = ((os.path.join(RESULTS_DIR, "llm_pilot"),) * 2 if args.limit else (SCORES_DIR, PRED_DIR))
     os.makedirs(scores_dir, exist_ok=True)
     os.makedirs(pred_dir, exist_ok=True)

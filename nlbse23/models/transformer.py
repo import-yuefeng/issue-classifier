@@ -1,11 +1,8 @@
-# Fine-tuned DistilBERT trained on the NLBSE'23 subsets and tested on the NLBSE'24 test set.
-# Same hyperparameters and training loop as nlbse24/models/transformer.py.
+# DistilBERT trained on the NLBSE'23 subsets, same settings as nlbse24/models/transformer.py.
+# Saves after every run and skips finished ones, so it can be stopped and restarted.
 #
-#   python -m models.transformer            # all sizes x 3 seeds (seed 42 for every size first)
-#   python -m models.transformer --quick    # 1,200 issues, 1 epoch: checks setup + timing, saves nothing
-#
-# Results are saved after every run, and runs already on disk are skipped, so the
-# script can be stopped and restarted.
+#   python -m models.transformer           # all sizes x 3 seeds
+#   python -m models.transformer --quick   # 1,200 issues, 1 epoch: setup check
 import argparse
 import os
 import random

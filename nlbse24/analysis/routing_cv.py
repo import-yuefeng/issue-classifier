@@ -1,19 +1,6 @@
-# RQ3 without test-set tuning: calibration and cascade thresholds chosen by leave-one-repo-out.
-#
-# analysis/routing.py reports the cascade at every threshold, so picking the best row afterwards
-# tunes the threshold on the test set. Here every choice for repo r is made on the other 4 repos
-# only, then applied once to r (5 folds = the 5 repos), so the reported scores are honest.
-#
-#  1. temperature scaling: one temperature T per model, fitted (minimum log-loss) on the other 4
-#     repos and applied to repo r. Reports expected calibration error (ECE) before / after.
-#  2. cascade LR -> DistilBERT: escalation threshold chosen on the other 4 repos (maximum macro-F1),
-#     with raw and with temperature-scaled LR confidence. Also shows the "oracle" (best threshold
-#     picked on the test repos themselves) to measure how optimistic cascade.csv is.
-#  3. paired bootstrap (resampling issues within each repo) of the honest cascade vs LR alone and
-#     vs DistilBERT alone. The honest cascade predictions (temperature-scaled) are saved as
-#     results/predictions/cascade_lr_distilbert.csv, so analysis/stats.py also gives them a CI.
-#
-# Scores are per repo, averaged over the 5 repos (and over the 3 DistilBERT seeds).
+# RQ3 without test-set tuning: for each repo, temperature (calibration) and the LR -> DistilBERT
+# threshold are chosen on the other 4 repos (leave-one-repo-out). Also reports the test-set
+# "oracle" threshold and paired bootstrap tests; saves predictions/cascade_lr_distilbert.csv.
 #
 #   python -m analysis.routing_cv
 import os
@@ -127,7 +114,7 @@ def main():
                                    "mean_conf_cal": d.conf_cal.mean(), "ece_cal": ece(d.conf_cal.to_numpy(), correct)})
             cal[m] = parts
 
-        # 2. cascade LR -> DistilBERT, threshold chosen on the other 4 repos
+        # 2. cascade, threshold chosen on the other 4 repos
         lr = cal["tfidf_logistic_regression"][0]
         for conf in ("conf_raw", "conf_cal"):
             honest, oracle, shares, chosen, honest_preds = [], [], [], [], []

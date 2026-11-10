@@ -1,19 +1,8 @@
-"""
-Does TF-IDF keep improving past 50k training issues? Extends the learning curve to the
-largest balanced NLBSE'23 subsets and to the full (imbalanced) filtered pool.
+"""TF-IDF (LR, SVM) on 100k and 214k NLBSE'23 issues (and the full pool with --full),
+each compared with the 50k model by a paired bootstrap. Build the subsets first (data/README.md).
 
-Needs the larger subsets, built from the raw data (see data/README.md):
-    python -m src.build_subset --size 100000
-    python -m src.build_subset --size 214875     # largest balanced size (limited by questions)
-    python -m src.build_subset --all             # all 1,129,577 issues, not balanced
-
-    python -m models.tfidf_large                 # 100k + 214k
-    python -m models.tfidf_large --full          # also the full pool (needs ~16 GB RAM)
-
-Only LR and Linear SVM (Random Forest does not fit in memory at these sizes). The full pool is
-55% bug / 39% feature / 6% question, so it is run both as-is and with class_weight="balanced".
-Each run is compared with the same model at 50k (results/predictions/) by a paired bootstrap
-on the same test issues. Results go to results/large/, leaving the 50k results untouched.
+    python -m models.tfidf_large          # 100k + 214k
+    python -m models.tfidf_large --full   # also the full pool (~16 GB RAM)
 """
 import argparse
 import os

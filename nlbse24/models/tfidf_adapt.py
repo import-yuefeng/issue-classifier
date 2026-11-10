@@ -1,20 +1,9 @@
-# How many labelled issues does a new project need?
+# How many labelled issues does a new project need? Starts from the unseen setup and adds k issues
+# from the target repo's training split (k = 0: unseen, k = 300 with weight 1: mixed).
+# Strategies: random (10 seeds), uncertainty (active learning, 10 issues per round), target_only
+# (the k issues alone). Weight 1 or 5 for target-repo issues. Test issues are never used.
 #
-# Starts from the "unseen" setup (train on the other 4 repos, 1,200 issues) and adds k labelled
-# issues from the target repo's own training split (its 300 training issues are the pool).
-# k = 0 is exactly the unseen setup; k = 300 with weight 1 is exactly the mixed setup, so the curve
-# shows how much of the unseen -> mixed gap a few labels recover. Test issues are never used.
-#
-# Ways of choosing the k issues:
-#   random       k random pool issues (10 seeds)
-#   uncertainty  active learning: repeatedly retrain and label the 10 pool issues the current model
-#                is least sure about (LR: lowest top probability; SVM: smallest margin between the
-#                top two classes). Deterministic, so one run.
-#   target_only  k random pool issues and NOTHING from the other repos (10 seeds): does other-project
-#                data still help once a few in-project labels exist?
-# Weight: target-repo issues count once (1) or 5 times (5) in training (sample_weight).
-#
-#   python -m models.tfidf_adapt            # ~10 min on a laptop
+#   python -m models.tfidf_adapt   # ~10 min
 import os
 import time
 
@@ -109,7 +98,7 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     df.to_csv(os.path.join(OUT_DIR, "scores.csv"), index=False)
 
-    # mean over seeds within repo, then over repos (as everywhere else in the study)
+    # mean over seeds, then over repos
     summary = (df.groupby(["model", "strategy", "weight", "k", "repo"]).macro_f1.mean()
                  .groupby(["model", "strategy", "weight", "k"]).mean().unstack("k"))
     summary.to_csv(os.path.join(OUT_DIR, "summary.csv"))

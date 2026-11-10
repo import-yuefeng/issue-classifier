@@ -1,11 +1,6 @@
-"""
-Builds augmented copies of the NLBSE'24 TRAINING issues (the test set is never augmented).
-Uses src/augment.py; 2 copies per issue, so 1,500 originals give 3,000 augmented issues.
+"""Augments the NLBSE'24 training issues (2 copies each; test set untouched).
 
-    python -m src.build_augmented
-
-Output: data/augmented/issues_train_aug.csv (row = position in issues_train.csv, copy, repo,
-label, augmented text) and results/stats/augmentation_summary.csv.
+    python -m src.build_augmented   # -> data/augmented/issues_train_aug.csv
 """
 import os
 

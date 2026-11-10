@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Re-runs every NLBSE'23 experiment and analysis in order. Run from the nlbse23/ folder:
-#   ./reproduce.sh            # everything (DistilBERT takes ~5 h on an Apple M3 Max)
-#   ./reproduce.sh --fast     # TF-IDF models + analysis only (~9 min)
-# Needs data/nlbse23_subset_50k.csv.gz (committed). To rebuild it from the raw data instead,
-# see data/README.md and run: python -m src.build_subset
+# Re-runs everything, from nlbse23/:  ./reproduce.sh (~5 h)  |  ./reproduce.sh --fast (~9 min)
+# Uses the committed 50k subset (rebuild: python -m src.build_subset).
 set -euo pipefail
 cd "$(dirname "$0")"
 

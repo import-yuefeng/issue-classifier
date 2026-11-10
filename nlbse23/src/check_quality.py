@@ -1,6 +1,4 @@
-"""
-Data-quality checks: compares the NLBSE'23 subset with the NLBSE'24 test set after cleaning.
-Used to decide that NLBSE'23 needs no extra filtering (see data/README.md).
+"""Data-quality checks: NLBSE'23 subset vs NLBSE'24 test set after cleaning.
 
     python -m src.check_quality
 """

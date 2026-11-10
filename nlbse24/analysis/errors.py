@@ -1,5 +1,4 @@
-# Error analysis: row-normalised confusion matrices, per-class F1 and per-repo F1
-# for the best TF-IDF model (Linear SVM) and DistilBERT, in every setup.
+# Confusion matrices, per-class and per-repo F1 for Linear SVM and DistilBERT.
 #
 #   python -m analysis.errors
 import os

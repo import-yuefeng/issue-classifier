@@ -1,23 +1,11 @@
-"""
-Builds the balanced NLBSE'23 training subset used by the nlbse23/ experiments.
+"""Builds the balanced NLBSE'23 training subset from the raw data (seed 42).
 
-Run from the nlbse23/ folder after downloading the raw data (see data/README.md):
-    python -m src.build_subset                 # the committed 50k subset
-    python -m src.build_subset --size 200000   # larger balanced subset -> data/nlbse23_subset_200k.csv.gz
-    python -m src.build_subset --all           # every remaining issue, NOT balanced -> data/nlbse23_full.csv.gz
+    python -m src.build_subset               # committed 50k subset
+    python -m src.build_subset --size 200000 # larger balanced subset
+    python -m src.build_subset --all         # every remaining issue, not balanced
 
-Steps (all deterministic, seed 42):
-  1. keep only bug / feature / question (drop documentation)
-  2. drop issues that mention any NLBSE'24 test project (react, vscode, tensorflow,
-     opencv, bitcoin), so those projects stay unseen. NLBSE'23 has no repo column,
-     so this text filter is the only way to exclude them.
-  3. keep one version of issues stored more than once (dropping those with
-     conflicting labels), drop exact duplicates, and drop any issue whose
-     (title, body) is also in NLBSE'24
-  4. sample SUBSET_SIZE / 3 issues per label and shuffle
-
-The rows are shuffled, so taking the first n issues of each label gives smaller
-nested subsets (e.g. 1.2k is contained in 5k, which is contained in 50k).
+Keeps bug/feature/question, drops issues mentioning an NLBSE'24 project, duplicates and NLBSE'24
+copies, then samples equally per label. Rows are shuffled, so smaller sizes are nested subsets.
 """
 import argparse
 import os
@@ -61,8 +49,7 @@ def main():
     df = df[~mentions]
     print(f"without NLBSE'24 project mentions: {len(df):,}")
 
-    # The raw file can hold several edited versions of one issue (same id):
-    # drop ids whose versions disagree on the label, keep one version of the rest
+    # one version per issue id; drop ids whose versions disagree on the label
     conflicting = df.groupby("id").label.transform("nunique") > 1
     df = df[~conflicting].drop_duplicates(subset="id", keep="last")
     df = df.drop_duplicates(subset=["title", "body"])
@@ -90,13 +77,12 @@ def main():
                         .sample(frac=1, random_state=SEED)
                         .head(SUBSET_SIZE))
         else:
-            # Larger subsets = the committed 50k + extra issues taken in a fixed shuffled order,
-            # so 50k is contained in 100k, which is contained in every larger subset
+            # larger subsets = committed 50k + extras in a fixed order (keeps nesting)
             base = pd.read_csv(OUT_FILE, dtype={"title": str, "body": str}).fillna({"title": "", "body": ""})
             rest = df[~df.id.isin(base.id)].sample(frac=1, random_state=SEED)
             need = (per_label - base.label.value_counts()).to_dict()
             extra = pd.concat(rest[rest.label == l].head(need[l]) for l in LABELS)
-            # trim before shuffling, so only the last extras are dropped and nesting holds
+            # trim before shuffling to keep nesting
             subset = pd.concat([base, extra]).groupby("label").head(-(-args.size // len(LABELS)))
             subset = subset.iloc[:args.size].sample(frac=1, random_state=SEED)
     subset[["id", "label", "title", "body"]].to_csv(out_file, index=False,
