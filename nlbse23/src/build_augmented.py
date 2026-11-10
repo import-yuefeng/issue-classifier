@@ -1,13 +1,7 @@
-"""
-Builds augmented copies of the NLBSE'23 training subset with the same method as nlbse24/
-(nlbse24/src/augment.py), 2 copies per issue. The subset sizes are nested, so the full 50k is
-augmented once and load_train_augmented(n) picks the copies of the issues in load_train(n).
-The NLBSE'24 test set is never augmented.
+"""Augments the 50k NLBSE'23 subset with nlbse24/src/augment.py (2 copies each); the sizes are
+nested, so load_train_augmented(n) picks the right copies.
 
-    python -m src.build_augmented
-
-Output: data/nlbse23_subset_50k_aug.csv.gz (id, copy, label, augmented text) and
-results/stats/augmentation_summary.csv (one row per training size).
+    python -m src.build_augmented   # -> data/nlbse23_subset_50k_aug.csv.gz
 """
 import importlib.util
 import os

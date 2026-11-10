@@ -1,12 +1,5 @@
-"""
-Data loading for the NLBSE'23 experiments.
-
-Training data: the NLBSE'23 50k subset (see data/README.md).
-Test data:     the NLBSE'24 test set, exactly as in nlbse24/ (1,497 issues).
-
-Text cleaning is NOT redefined here: clean() and load_data() are imported from
-nlbse24/src/common.py, so NLBSE'23 training text and NLBSE'24 test text are
-processed identically and results are comparable with the main study.
+"""NLBSE'23 data loading. Training: the 50k subset; test: the NLBSE'24 test set.
+Cleaning is imported from nlbse24/src/common.py, so both are processed identically.
 """
 import importlib.util
 import os

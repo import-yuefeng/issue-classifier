@@ -1,8 +1,4 @@
-"""
-Compares models trained on NLBSE'23 (each training size) with the same models in the
-NLBSE'24 unseen setup (trained on the other 4 repos, 1,200 issues), on the same test issues.
-Paired bootstrap stratified by repo, macro-F1 averaged over the 5 repos (and over seeds for
-DistilBERT), as in nlbse24/analysis/stats.py. Sizes not trained yet are skipped.
+"""Each NLBSE'23 training size vs the NLBSE'24 unseen setup: paired bootstrap on the same test issues.
 
     python -m analysis.compare_with_nlbse24
 """
