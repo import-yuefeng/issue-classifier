@@ -1,6 +1,6 @@
 # GitHub Issue Classification: Lightweight Models vs LLMs Across Unseen Projects
 
-CS6501 Machine Learning research project (University of Limerick) by Dhruv, Tom and Snehal.
+CS6501 Machine Learning research project (University of Limerick) by Dhruv Punj, Yuefeng Zhu and Snehal Patil.
 
 **Research question:** can lightweight NLP models classify GitHub issues (bug / feature / question)
 as well as LLMs at a fraction of the cost, and does that hold on projects they have never seen?
