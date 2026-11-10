@@ -31,10 +31,12 @@ clean = nlbse24.clean
 SEED = nlbse24.SEED
 
 
-def load_train(n=50_000):
-    """First n issues of the shuffled subset, balanced across labels (±1), with a cleaned 'text' column."""
-    df = pd.read_csv(SUBSET_FILE, dtype={"title": str, "body": str}).fillna({"title": "", "body": ""})
-    df = df.groupby("label").head(-(-n // 3)).head(n)        # nested: smaller sizes are subsets of larger ones
+def load_train(n=50_000, path=SUBSET_FILE):
+    """First n issues of the shuffled subset, balanced across labels (±1), with a cleaned 'text' column.
+    n=None keeps every issue in `path` (used for the imbalanced full set)."""
+    df = pd.read_csv(path, dtype={"title": str, "body": str}).fillna({"title": "", "body": ""})
+    if n is not None:
+        df = df.groupby("label").head(-(-n // 3)).head(n)    # nested: smaller sizes are subsets of larger ones
     df["text"] = [clean(t, b) for t, b in zip(df.title, df.body)]
     return df.reset_index(drop=True)
 
