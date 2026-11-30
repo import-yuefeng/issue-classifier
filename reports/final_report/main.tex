@@ -610,10 +610,10 @@ needs only 1,500 issues that include the test project.}
 
 \subsection{RQ3: Confidence routing}
 
-\textbf{Calibration.} Raw LR is under-confident: within one project its
-mean confidence is 0.57 while its accuracy is 0.74 (ECE 0.17--0.18).
-Temperature scaling, fitted leave-one-repo-out, fixes this: the ECE of
-LR falls to 0.025--0.042 in every setup (Table~\ref{tab:ece}).
+\textbf{Calibration.} Before scaling, LR is not sure enough: within one
+project it is right 74\% of the time but only 0.57 sure on average (ECE
+0.17--0.18). Temperature scaling fixes this, and LR's ECE falls to
+0.025--0.042 in every setup (Table~\ref{tab:ece}).
 
 \begin{table}[t]
 \centering
