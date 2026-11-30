@@ -439,10 +439,10 @@ Fig.~\ref{fig:cost} puts quality and cost on one chart.
   nodes near coords, point meta=explicit symbolic,
   every node near coord/.append style={font=\tiny}]
 \addplot[only marks, mark=*, blue, every node near coord/.append style={anchor=south}]
-  coordinates {(0.07,0.774)[SVM] (9.2,0.780)[DB] (131,0.801)[3-level]};
+  coordinates {(0.07,0.774)[SVM] (9.1,0.780)[DB] (131,0.801)[3-level]};
 \addlegendentry{Project seen (mixed)}
 \addplot[only marks, mark=square*, red!70!black, every node near coord/.append style={anchor=north}]
-  coordinates {(0.07,0.590)[SVM] (9.1,0.656)[DB] (525,0.688)[3-level 30\%] (829,0.700)[]};
+  coordinates {(0.07,0.590)[SVM] (9.0,0.656)[DB] (525,0.688)[3-level 30\%] (829,0.700)[]};
 \addlegendentry{Unseen project}
 \addplot[only marks, mark=triangle*, mark size=3pt, black, every node near coord/.append style={anchor=west}]
   coordinates {(1853,0.677)[LLM]};
@@ -579,7 +579,7 @@ coverage gives 0.898 (DistilBERT) and 0.892 (LR).
 \textbf{Two-level cascade.} With honest thresholds, LR $\rightarrow$
 DistilBERT reaches 0.793 in the mixed setup, significantly better than
 DistilBERT alone (0.780, $p=0.008$), while sending only 44\% of issues
-to DistilBERT (4.1 vs.\ 9.2 ms per issue). On unseen projects it ties
+to DistilBERT (4.1 vs.\ 9.1 ms per issue). On unseen projects it ties
 with DistilBERT (0.653 vs.\ 0.656, $p=0.32$) at lower cost. Choosing
 the threshold on the test set would overstate the cascade by only
 0.3--1.0 points, so the result is not a test-set artefact.
