@@ -868,7 +868,7 @@ RQ & Answer \\
 RQ1 & With the project seen (mixed), TF-IDF matches DistilBERT and the
 SVM beats a zero-shot LLM by 9.7 points at about 25{,}000$\times$ lower
 cost. \\
-RQ2 & All models lose 12--21 points on a new project. 214k issues from
+RQ2 & All models lose 12.4--20.8 points on a new project. 214k issues from
 other projects only reach 0.649; the gap is about the project, not data
 size. \\
 RQ3 & A calibrated LR$\rightarrow$DB$\rightarrow$LLM cascade gives the
@@ -884,8 +884,8 @@ RQ4 & 50 actively chosen labels recover 80\% of the gap; 100 recover
 \section{Conclusion}
 Cheap models are enough when they have seen the project: they match or
 beat a zero-shot LLM and are about 25{,}000$\times$ cheaper. On a new
-project all models drop a lot, and more data from other projects does
-not fix it. Two simple tools do help: (1) a calibrated cascade that
+project all models drop by 12.4--20.8 points, and even 214{,}875 issues
+from other projects only reach 0.649. Two simple tools do help: (1) a calibrated cascade that
 sends only the unsure issues to stronger models (best score 0.801 with
 only 7\% LLM calls; it beats the LLM on new projects), and (2) asking a
 maintainer to label 50--100 of the most unsure issues from the new
