@@ -267,24 +267,37 @@ original project; anyone who reuses our copy of the data should follow
 the terms of the original competition repositories.
 
 \subsection{Pre-processing}
-The same cleaning is used for every trained model (TF-IDF and
-DistilBERT): title and body are joined;
-code blocks become \texttt{codetoken}; links become \texttt{urltoken};
-HTML template comments and markdown symbols are removed; whitespace is
-normalised; text is lowercased. Stop words and numbers are kept. The
-LLM is not given the cleaned text: it reads the original title and body,
-with only template comments removed (Section~\ref{sec:llm}).
+GitHub issues are messy. They mix normal sentences with code, links,
+markdown and template text. So we clean every issue in the same way
+before training TF-IDF and DistilBERT (\texttt{clean()} in
+\texttt{nlbse24/src/common.py}):
+\begin{itemize}
+\item The title and body are joined into one text.
+\item Code becomes \texttt{codetoken} and links become
+\texttt{urltoken}. This way the model knows there was code or a link,
+without learning the exact code.
+\item Template comments and markdown symbols are removed, and
+everything is lowercased.
+\end{itemize}
+We keep stop words and numbers. The LLM gets the original title and
+body instead, with only the template comments removed
+(Section~\ref{sec:llm}).
 
-\textbf{Data augmentation.} To make the training data less tied to each
-project's template and name, every training issue also gets two extra
-copies with the same label (1,500 NLBSE'24 issues give 3,000 copies).
-In each copy, template headings are dropped with probability 0.5,
-\lq\lq{}(automated)'' template sections with probability 0.5, project
-names (for example \texttt{react}, \texttt{vscode}, \texttt{tf}) are
-replaced by one shared word, 10\% of the ordinary words are deleted, and
-one pair of words is swapped per 20 words. The \texttt{codetoken} and
-\texttt{urltoken} placeholders are never changed, and the test set is
-never augmented.
+\textbf{Data augmentation.} Every project has its own issue template and
+its own name, and these do not help on a new project. So we made two
+extra copies of each training issue, with the same label: 1,500 issues
+become 3,000 (\texttt{augment\_frame()} in
+\texttt{nlbse24/src/augment.py}). In each copy:
+\begin{itemize}
+\item template headings are dropped half of the time, and so are
+\lq\lq{}(automated)'' sections;
+\item project names such as \texttt{react}, \texttt{vscode} and
+\texttt{tf} are replaced by one shared word;
+\item 10\% of the words are deleted, and one pair of words is swapped
+in every 20 words.
+\end{itemize}
+The placeholders are never changed, and the test set is never
+augmented.
 
 \subsection{Three test setups}
 We test every model on each of the five repositories in turn and report
@@ -312,14 +325,26 @@ Unseen & the other 4 repositories & 1,200 \\
 \section{Models and Methods}
 
 \subsection{Lightweight baselines}
-TF-IDF (word uni- and bi-grams) with Logistic Regression (LR), Linear
-SVM and Random Forest (RF), from scikit-learn \cite{sklearn}. We also test an SVM with
-word + character n-grams. All use seed 42.
+TF-IDF turns each issue into numbers by counting its words and word
+pairs. Words that are rare across issues count more, and words that
+appear in only one issue are ignored (\texttt{make\_vectorizer()} in
+\texttt{nlbse24/src/common.py}). We then train three simple classifiers
+on these numbers, using scikit-learn \cite{sklearn}: Logistic Regression
+(LR), Linear SVM and Random Forest (RF). We also try an SVM that looks
+at short pieces of 2 to 5 characters as well as whole words, which helps
+with words it has not seen before. All models use seed 42. We picked
+these models because they are cheap: they train in 0.05--0.4\,s in the
+within setup.
 
 \subsection{Strong modern model}
-DistilBERT \cite{sanh2019} fine-tuned on title + body (3 epochs, learning rate
-$2\times10^{-5}$, batch 16, max 512 tokens). These values were fixed
-before testing. We run three seeds (42, 43, 44) and report the mean.
+DistilBERT \cite{sanh2019} is a smaller and faster version of BERT, so
+we could fine-tune it on a laptop (\texttt{nlbse24/models/transformer.py}).
+It reads the cleaned title and body, up to 512 tokens; 89\% of issues
+fit, and longer ones are cut. We train it for 3 epochs, with learning
+rate $2\times10^{-5}$ and batch size 16. These values were fixed before
+the first run, not tuned on the test set. The result changes a little
+with the random seed, so we train it three times (seeds 42, 43 and 44)
+and report the average.
 
 \subsection{LLM baseline}
 \label{sec:llm}
@@ -335,10 +360,10 @@ text is sent to an outside service.
 
 \subsection{Calibrated cascade}
 \label{sec:cascade}
-The idea is like a help desk: a junior person answers the easy
-questions and passes the hard ones to a senior person. In our cascade,
-the cheap model answers when it is confident and passes the issue on
-when it is not:
+The cascade works like a help desk. A junior person answers the easy
+questions and passes the hard ones to a senior person. In the same way,
+the cheapest model answers first, and only passes an issue on when it
+is not sure:
 \[
 \hat{y}(x)=
 \begin{cases}
@@ -347,35 +372,49 @@ when it is not:
 \text{LLM}(x) & \text{otherwise.}
 \end{cases}
 \]
-Here $c(x)$ is the model's confidence (its highest class probability)
-and $\tau_1,\tau_2$ are the thresholds. Raw LR confidence is too low
-(the model is right more often than it thinks), so we first calibrate it
-with temperature scaling. We also report a simpler 2-level cascade
-(LR $\rightarrow$ DistilBERT). For the 3-level cascade we set a
-\emph{budget}: the largest share of issues allowed to reach the LLM
-(10\%, 30\% or 50\%).
+Here $c(x)$ is how sure the model is (its highest class probability),
+and $\tau_1$ and $\tau_2$ are the cut-off values. LR goes first because
+it is the cheapest (0.07\,ms per issue), and the LLM goes last because
+it is the slowest (1,853\,ms). We also test a shorter version with only
+LR and DistilBERT. For the 3-level cascade we set a \emph{budget}: the
+most issues that may reach the LLM (10\%, 30\% or 50\%).
 
-\textbf{Temperature scaling.} A model gives a score (logit) $z_j$ for
-each class $j$. Temperature scaling divides all scores by one number
-$T>0$ before the softmax:
+\textbf{Making the confidence honest.} The cascade only works if the
+confidence can be trusted. LR's confidence is too low: within one
+project it is right 74\% of the time, but on average it is only 0.57
+sure. So we fix the confidence of LR and DistilBERT with
+\emph{temperature scaling}. Each model gives a score $z_j$ for every
+class $j$, and we divide all scores by one number $T$ before turning
+them into probabilities:
 \[
 p_j=\frac{\exp(z_j/T)}{\sum_k \exp(z_k/T)}, \qquad c(x)=\max_j p_j .
 \]
-$T>1$ makes the model less sure and $T<1$ makes it more sure. The
-predicted label does not change, only the confidence. We measure how
-well confidence matches accuracy with the expected calibration error,
+A $T$ above 1 makes the model less sure, and below 1 makes it more sure.
+The chosen label stays the same; only the confidence changes. We pick
+the $T$ that fits the other four projects best (\texttt{fit\_temperature()}
+in \texttt{nlbse24/analysis/routing\_cv.py}). For LR, $T$ is 0.44 within
+one project and 0.56 on unseen projects, so it makes LR more sure, as
+expected. To check the result we use the expected calibration error
+(ECE): we put the test issues into 15 groups $B_b$ by confidence, and in
+each group compare how sure the model was with how often it was right.
+Lower is better:
 \[
-\text{ECE}=\sum_{b}\frac{|B_b|}{n}\,\bigl|\text{acc}(B_b)-\text{conf}(B_b)\bigr|,
+\text{ECE}=\sum_{b}\frac{|B_b|}{n}\,\bigl|\text{acc}(B_b)-\text{conf}(B_b)\bigr|.
 \]
-where the test issues are grouped into bins $B_b$ by confidence.
 
-\textbf{Choosing thresholds without the test set.} For each test
-repository $r$: (1) fit $T$ on the predictions for the other four
-repositories; (2) on those same four repositories, pick the thresholds
-$\tau_1,\tau_2$ that give the best macro-F1 while keeping the share of
-issues sent to the LLM under the budget; (3) apply $T$, $\tau_1$ and
-$\tau_2$ unchanged to repository $r$. Repository $r$ is never used to
-choose anything.
+\textbf{Choosing the cut-offs without the test set.} Our first cascade
+chose its cut-off by looking at the test results. This makes the score
+look better than it really is, so we dropped it. Now, for each test
+project (\texttt{calibrate\_loro()} in \texttt{routing\_cv.py} and
+\texttt{cascade\_llm.py}):
+\begin{enumerate}
+\item we find $T$ using only the other four projects;
+\item on the same four projects, we pick the $\tau_1$ and $\tau_2$ that
+give the best macro-F1 while staying within the LLM budget;
+\item we use $T$, $\tau_1$ and $\tau_2$ unchanged on the test project.
+\end{enumerate}
+So the test project is never used to choose anything. We call this
+leave-one-repo-out.
 
 \subsection{Few-label adaptation}
 Starting from the unseen setup, we add $k$ labelled issues from the new
@@ -491,30 +530,33 @@ so this comparison is only for context, not a fair head-to-head test.
 
 \subsection{RQ2: Unseen projects}
 
-Every model loses 12.4--20.8 points on a project it has not seen
-(Table~\ref{tab:main}). TF-IDF models lose the most (18.4--20.8 points),
-because they rely on words that are specific to each project.
-DistilBERT loses the least (12.4 points) and is significantly better
-than the best TF-IDF model on unseen projects (+6.6 points,
-$p=0.001$). The LLM is now the best single model (0.677), +8.6 points
-over the SVM ($p=0.001$), but only +2.1 over DistilBERT, which is not
-significant ($p=0.12$), at 206$\times$ DistilBERT's cost (1,853 vs.\
-9.0 ms per issue).
+Every model gets worse on a project it has not seen. From mixed to
+unseen, the scores drop by 12.4--20.8 points (Table~\ref{tab:main}).
+TF-IDF drops the most (18.4--20.8 points), because it relies on words
+that belong to one project, like its name and its template headings.
+DistilBERT drops the least (12.4 points) and beats the best TF-IDF model
+by 6.6 points ($p=0.001$). The LLM is the best single model here (0.677).
+It is 8.6 points above the SVM ($p=0.001$), but only 2.1 above
+DistilBERT, which is not significant ($p=0.12$), and it is 206 times
+slower (1,853 vs.\ 9.0\,ms per issue).
 
-From within-project to unseen, the largest drops for the SVM are on
-\texttt{tensorflow}
-(0.841 $\rightarrow$ 0.565), \texttt{vscode} (0.707 $\rightarrow$ 0.482)
-and \texttt{react} (0.816 $\rightarrow$ 0.635).
+Some projects drop more than others. From within-project to unseen, the
+SVM falls most on \texttt{tensorflow} (0.841 $\rightarrow$ 0.565),
+\texttt{vscode} (0.707 $\rightarrow$ 0.482) and \texttt{react}
+(0.816 $\rightarrow$ 0.635).
 
-\textbf{Does more data from other projects help?} Table~\ref{tab:nlbse23}
-shows the NLBSE'23 learning curve. At the same size (1.2k), training on
-many projects instead of four gives no significant gain
-($p=0.16$--$0.82$). More data does help: at 50k every model gains
-3.5--6.8 points over the unseen setup ($p\le0.01$); at 20k the gains are
-3.0--5.4 points ($p\le0.042$). But the curve
-flattens. Quadrupling the data from 50k to 214k adds only 2.7 (LR) and
-2.2 (SVM) points, and even then they stay 11.2 (LR) and 12.6 (SVM)
-points below the mixed setup, where they had seen just 300 issues from the test project.
+\textbf{Does more data help?} If the drop came only from too little
+data, more data should fix it. So we trained on NLBSE'23 issues from
+other projects (Table~\ref{tab:nlbse23}). With the same amount of data
+as the unseen setup (1.2k), using many projects instead of four does
+not help significantly ($p=0.16$--$0.82$). More data does help: with
+50k issues every model gains 3.5--6.8 points ($p\le0.01$), and with 20k
+it gains 3.0--5.4 points ($p\le0.042$). But then the curve flattens
+(Fig.~\ref{fig:curve}). Going from 50k to 214k adds only 2.7 (LR) and
+2.2 (SVM) points, and the models are still 11.2 (LR) and 12.6 (SVM)
+points below the mixed setup, which had only 300 issues from the test
+project. So the real problem is that the project is new, not the amount
+of data.
 
 \begin{table}[t]
 \centering
@@ -568,10 +610,10 @@ needs only 1,500 issues that include the test project.}
 
 \subsection{RQ3: Confidence routing}
 
-\textbf{Calibration.} Raw LR is under-confident: within-project its
-mean confidence is 0.57 while its accuracy is 0.74 (ECE 0.17--0.18).
-Temperature scaling, fitted leave-one-repo-out, fixes this
-(Table~\ref{tab:ece}).
+\textbf{Calibration.} Before scaling, LR is not sure enough: within one
+project it is right 74\% of the time but only 0.57 sure on average (ECE
+0.17--0.18). Temperature scaling fixes this, and LR's ECE falls to
+0.025--0.042 in every setup (Table~\ref{tab:ece}).
 
 \begin{table}[t]
 \centering
@@ -590,25 +632,30 @@ Unseen & 0.116 $\rightarrow$ 0.032 & 0.089 $\rightarrow$ 0.029 \\
 \end{tabular}
 \end{table}
 
-\textbf{Confidence is informative.} If DistilBERT labels only the 50\%
-of issues it is most sure about, accuracy on unseen projects rises from
-0.668 to 0.775 (LR: 0.595 $\rightarrow$ 0.696). In the mixed setup, 50\%
-coverage gives 0.898 (DistilBERT) and 0.892 (LR).
+\textbf{Is a confident answer more often right?} We checked this before
+building the cascade. If DistilBERT labels only the half of the issues
+it is most sure about, its accuracy on unseen projects goes up from
+0.668 to 0.775 (LR: 0.595 to 0.696). With the project seen (mixed),
+the same half gives 0.898 for DistilBERT and 0.892 for LR. So the
+confidence is useful.
 
-\textbf{Two-level cascade.} With honest thresholds, LR $\rightarrow$
-DistilBERT reaches 0.793 in the mixed setup, significantly better than
-DistilBERT alone (0.780, $p=0.008$), while sending only 44\% of issues
-to DistilBERT (4.1 vs.\ 9.1 ms per issue). On unseen projects it ties
-with DistilBERT (0.653 vs.\ 0.656, $p=0.32$) at lower cost. Choosing
-the threshold on the test set would overstate the cascade by only
-0.2--1.0 points (0.2 mixed, 0.7 unseen, 1.0 within), so the result is not a test-set artefact.
+\textbf{Two-level cascade.} With the cut-offs chosen on the other
+projects, LR $\rightarrow$ DistilBERT reaches 0.793 in the mixed setup.
+This beats DistilBERT alone (0.780, $p=0.008$) and costs less than half
+as much, because only 44\% of issues go to DistilBERT (4.1 vs.\
+9.1\,ms per issue). On unseen projects it scores the same as DistilBERT
+(0.653 vs.\ 0.656, $p=0.32$), again for less. As a check, we also tried
+choosing the cut-off on the test set. That only adds 0.2--1.0 points
+(0.2 mixed, 0.7 unseen, 1.0 within), so our result is not a lucky pick.
 
 \textbf{Three-level cascade.} Table~\ref{tab:cascade} shows the full
-cascade under an LLM budget. With the project seen, sending just 7\% of
-issues to the LLM gives 0.801, the best score in the whole study. On
-unseen projects, the cascade \emph{matches} the LLM using only 28\% of
-the LLM calls (3.6$\times$ less LLM compute) and \emph{beats} it
-with 44\% (0.700 vs.\ 0.677, $p=0.012$).
+cascade for each LLM budget. With the project seen, sending only 7\% of
+issues to the LLM gives 0.801, the best score in our study. On unseen
+projects, the cascade \emph{matches} the LLM while using only 28\% of
+the LLM calls (3.6 times less LLM work), and \emph{beats} it with 44\%
+(0.700 vs.\ 0.677, $p=0.012$). Within one project the cascade (0.761) does
+not beat the word + char SVM on its own (0.781). There the cheap model
+is already sure about most issues, so passing issues on helps less.
 
 \begin{table}[t]
 \centering
@@ -633,6 +680,7 @@ Within (30\%) & 22\% & 0.761 & +11.7$^{*}$ & +8.5$^{*}$  & 416 \\
 \end{table}
 
 \subsection{RQ4: Few labels from a new project}
+\label{sec:rq4}
 
 Fig.~\ref{fig:adapt} shows how quickly the unseen-project gap closes
 when a maintainer labels a few issues from the new project. With
@@ -677,15 +725,18 @@ seen'' level with 100 labels (98\% of the gap).}
 \end{figure}
 
 \subsection{Error analysis}
-Features are the easiest class in every setup. On unseen projects the
-most common error is a bug labelled as a question (29\% of bugs, for
-both SVM and DistilBERT). 285 of the 1,497 unseen-project test issues
-are wrong \emph{in the same way} for both models, most often
-bug $\rightarrow$ question (71). Many are clear bug reports: two
-\texttt{tensorflow} examples even start with the template line
-\lq\lq{}Issue type: Bug''. The models never saw that project's issue template,
-which explains why a few labelled issues from the new project help so
-much.
+To see why new projects are hard, we looked at the mistakes
+(\texttt{nlbse24/analysis/errors.py} and \texttt{error\_examples.py}).
+Features are the easiest class: on unseen projects their F1 is 0.676
+for the SVM and 0.761 for DistilBERT. The most common mistake is
+calling a bug a question. This happens to 28.7\% of bugs with the SVM
+and 29.1\% with DistilBERT. 285 of the 1,497 unseen test issues are
+wrong \emph{in the same way} for both models, most often bug
+$\rightarrow$ question (71 issues). Many of these are clear bug reports.
+Two \texttt{tensorflow} issues even start with the template line
+\lq\lq{}Issue type: Bug'', but both models still call them questions.
+The models never saw that project's template, which is why a few
+labelled issues from the new project help so much (Section~\ref{sec:rq4}).
 
 % =====================================================================
 \section{Discussion}
