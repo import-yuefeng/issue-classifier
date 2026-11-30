@@ -267,35 +267,37 @@ original project; anyone who reuses our copy of the data should follow
 the terms of the original competition repositories.
 
 \subsection{Pre-processing}
-Issue text is messy: it mixes normal sentences with code, links,
-markdown and template text. So before training, every issue goes through
-the same cleaning for both trained models, TF-IDF and DistilBERT
-(\texttt{clean()} in \texttt{nlbse24/src/common.py}):
+GitHub issues are messy. They mix normal sentences with code, links,
+markdown and template text. So we clean every issue in the same way
+before training TF-IDF and DistilBERT (\texttt{clean()} in
+\texttt{nlbse24/src/common.py}):
 \begin{itemize}
 \item The title and body are joined into one text.
-\item Code blocks become \texttt{codetoken} and links become
-\texttt{urltoken}. The model still knows that an issue had code or a
-link, but it does not learn the exact code or address.
-\item HTML template comments and markdown symbols are removed,
-whitespace is normalised and the text is lowercased.
+\item Code becomes \texttt{codetoken} and links become
+\texttt{urltoken}. This way the model knows there was code or a link,
+without learning the exact code.
+\item Template comments and markdown symbols are removed, and
+everything is lowercased.
 \end{itemize}
-Stop words and numbers are kept. The LLM is not given the cleaned text;
-it reads the original title and body, with only template comments
-removed (Section~\ref{sec:llm}).
+We keep stop words and numbers. The LLM gets the original title and
+body instead, with only the template comments removed
+(Section~\ref{sec:llm}).
 
-\textbf{Data augmentation.} Each project writes its issues with its own
-template and its own name, and these do not carry over to a new
-project. To make the training data less tied to them, every training
-issue gets two extra copies with the same label, so 1,500 NLBSE'24
-issues give 3,000 copies (\texttt{augment\_frame()} in
-\texttt{nlbse24/src/augment.py}). In each copy, template headings are
-dropped with probability 0.5 and \lq\lq{}(automated)'' template sections
-also with probability 0.5; project names (for example \texttt{react},
-\texttt{vscode}, \texttt{tf}) are replaced by one shared word; 10\% of
-the ordinary words are deleted; and one pair of words is swapped per 20
-words. The \texttt{codetoken} and \texttt{urltoken} placeholders are
-never changed, and the test set is never augmented, so the scores stay
-comparable.
+\textbf{Data augmentation.} Every project has its own issue template and
+its own name, and these do not help on a new project. So we made two
+extra copies of each training issue, with the same label: 1,500 issues
+become 3,000 (\texttt{augment\_frame()} in
+\texttt{nlbse24/src/augment.py}). In each copy:
+\begin{itemize}
+\item template headings are dropped half of the time, and so are
+\lq\lq{}(automated)'' sections;
+\item project names such as \texttt{react}, \texttt{vscode} and
+\texttt{tf} are replaced by one shared word;
+\item 10\% of the words are deleted, and one pair of words is swapped
+in every 20 words.
+\end{itemize}
+The placeholders are never changed, and the test set is never
+augmented.
 
 \subsection{Three test setups}
 We test every model on each of the five repositories in turn and report
