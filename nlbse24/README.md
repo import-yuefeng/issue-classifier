@@ -106,11 +106,11 @@ Or run everything with `./reproduce.sh` (`--fast` skips DistilBERT and takes abo
 | TF-IDF + Random Forest | 0.698 | 0.711 | 0.517 | 0.194 |
 | DistilBERT (3 seeds) | 0.644 | **0.780** | **0.656** | 0.124 |
 
-- Bootstrap 95% confidence intervals are about ±0.02 (`results/stats/confidence_intervals.csv`).
-- DistilBERT is significantly better than the best TF-IDF model on unseen projects (+6.6 points, p < 0.001),
-  significantly worse within-project (p < 0.001), and statistically tied in the mixed setup (p = 0.58).
-- Cost (within-project): TF-IDF trains in < 0.5 s, predicts in < 1 ms per issue and is < 1.5 MB;
-  DistilBERT trains in ~27 s, predicts in 8.9 ms per issue and is 268 MB.
+- Bootstrap 95% confidence intervals are ±0.019 to ±0.025 (`results/stats/confidence_intervals.csv`).
+- DistilBERT is significantly better than the best TF-IDF model on unseen projects (+6.6 points, p = 0.001),
+  significantly worse within-project (p = 0.001), and statistically tied in the mixed setup (p = 0.58).
+- Cost (within-project): TF-IDF trains in 0.05–0.4 s, predicts in 0.07–0.68 ms per issue and is 0.23–1.36 MB;
+  DistilBERT trains in 27 s, predicts in 8.9 ms per issue and is 268 MB.
 
 ### RQ3: confidence routing (`results/stats/`)
 
@@ -156,13 +156,13 @@ the temperature (calibration) and the escalation threshold are chosen on the oth
 | Setup | LR alone | DistilBERT alone | Cascade | Sent to DistilBERT | Cost (ms / issue) | Cascade vs best single model |
 |---|---|---|---|---|---|---|
 | within | 0.740 | 0.644 | 0.739 | 14% | 1.3 | tie with LR (p = 0.88) |
-| mixed | 0.761 | 0.780 | **0.793** | 44% | 4.1 (vs 9.2) | **+1.3 points over DistilBERT, p = 0.008** |
-| unseen | 0.573 | 0.656 | 0.653 | 74% | 6.8 (vs 9.1) | tie with DistilBERT (p = 0.32) |
+| mixed | 0.761 | 0.780 | **0.793** | 44% | 4.1 (vs 9.1) | **+1.3 points over DistilBERT, p = 0.008** |
+| unseen | 0.573 | 0.656 | 0.653 | 74% | 6.8 (vs 9.0) | tie with DistilBERT (p = 0.32) |
 
 - With the project seen, the cascade is **significantly better than either model alone at less than half
   of DistilBERT's cost**. This holds with thresholds chosen on other repos, so it is not a test-set artefact.
 - Choosing the threshold on the test set (`cascade_oracle_threshold`) overstates the cascade by only
-  0.3–1.0 points, so the earlier `cascade.csv` conclusions stand.
+  0.2–1.0 points (0.2 mixed, 0.7 unseen, 1.0 within), so the earlier `cascade.csv` conclusions stand.
 - The honest cascade predictions are saved as `predictions/cascade_lr_distilbert.csv`, so `stats.py` gives them CIs.
 
 ### LLM baseline (`models/llm.py`, `analysis/cascade_llm.py`)
