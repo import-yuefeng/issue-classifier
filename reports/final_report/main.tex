@@ -272,6 +272,17 @@ normalised; text is lowercased. Stop words and numbers are kept. The
 LLM is not given the cleaned text: it reads the original title and body
 (Section~\ref{sec:llm}).
 
+\textbf{Data augmentation.} To make the training data less tied to each
+project's template and name, every training issue also gets two extra
+copies with the same label (1,500 NLBSE'24 issues give 3,000 copies).
+In each copy, template headings are dropped with probability 0.5,
+\lq\lq{}(automated)'' template sections with probability 0.5, project
+names (for example \texttt{react}, \texttt{vscode}, \texttt{tf}) are
+replaced by one shared word, 10\% of the ordinary words are deleted, and
+one pair of words is swapped per 20 words. The \texttt{codetoken} and
+\texttt{urltoken} placeholders are never changed, and the test set is
+never augmented.
+
 \subsection{Three test setups}
 We test every model on each of the five repositories in turn and report
 the average of the five scores (Table~\ref{tab:setups}).
