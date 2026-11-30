@@ -582,7 +582,7 @@ DistilBERT alone (0.780, $p=0.008$), while sending only 44\% of issues
 to DistilBERT (4.1 vs.\ 9.1 ms per issue). On unseen projects it ties
 with DistilBERT (0.653 vs.\ 0.656, $p=0.32$) at lower cost. Choosing
 the threshold on the test set would overstate the cascade by only
-0.3--1.0 points, so the result is not a test-set artefact.
+0.2--1.0 points (0.2 mixed, 0.7 unseen, 1.0 within), so the result is not a test-set artefact.
 
 \textbf{Three-level cascade.} Table~\ref{tab:cascade} shows the full
 cascade under an LLM budget. With the project seen, sending just 7\% of
