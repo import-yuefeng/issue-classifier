@@ -79,8 +79,8 @@ Past work has two gaps. First, LLM studies
 \cite{colavito2025,aracena2025} and the NLBSE'24 tool competition
 \cite{nlbse24} train and test on the \emph{same} projects. In real life,
 a tool is often used on a \emph{new} project it has never seen. Second,
-these studies compare the cost of LLMs with other LLMs, not with cheap
-classic models.
+these studies compare the cost of LLMs with other LLMs or with BERT-like
+models, not with TF-IDF models, which are far cheaper to run.
 
 Our main question is simple: \emph{can cheap models label GitHub issues
 as well as an LLM, at a much lower cost, even on a project they have
@@ -185,13 +185,13 @@ a maintainer are fed back to retrain the cheap model.}
 Colavito \textit{et al.} benchmark 22 generative LLMs and two BERT-like
 encoders for issue labelling. They find that fine-tuned BERT-like models
 perform consistently and need far fewer resources \cite{colavito2025}.
-Aracena \textit{et al.} fine-tune GPT-4o, GPT-4o-mini and DeepSeek-R1 on
-NLBSE'24 and report macro-F1 of 0.857 (fine-tuned) and 0.655 (zero-shot)
+Aracena \textit{et al.} fine-tune GPT-3.5, GPT-4o, GPT-4o-mini and
+DeepSeek-R1-Distill-Llama-8B on NLBSE'24 and report macro-F1 of 0.857 (fine-tuned) and 0.655 (zero-shot)
 for GPT-4o \cite{aracena2025}. The NLBSE'24 tool competition defines the
 shared dataset and the per-repository protocol \cite{nlbse24}.
 
-The earlier NLBSE'23 competition released a much larger set of more
-than a million GitHub issues \cite{nlbse23}; we use it for our learning curve.
+The earlier NLBSE'23 competition released a much larger set of
+1,275,881 GitHub issues \cite{nlbse23}; we use it for our learning curve.
 
 Our method uses four well-known machine-learning ideas. A \emph{model
 cascade} sends easy inputs to a cheap model and hard inputs to a costly
@@ -246,12 +246,12 @@ competition results and next to \cite{aracena2025} without any
 conversion. We fixed the DistilBERT hyperparameters before the first run,
 and we pick every cascade threshold and calibration temperature using only
 the \emph{other} repositories (Section~\ref{sec:cascade}), so none of
-these settings sees the test set. For \rqref{4} we show the whole
-learning curve instead of a single best point (Section~\ref{sec:limits}).
+these settings sees the test set.
 
-For \rqref{2} we also build a balanced subset of NLBSE'23 (1.3 million
-issues from many repositories), with all five NLBSE'24 projects filtered
-out. We train on nested subsets of 1.2k, 5k, 20k, 50k, 100k and
+For \rqref{2} we also use NLBSE'23, a set of 1,275,881 issues from many
+repositories. After removing every issue that mentions one of the five
+NLBSE'24 projects, and repeated or duplicate issues, 1,129,577 remain.
+From these we build balanced, nested training subsets of 1.2k, 5k, 20k, 50k, 100k and
 214{,}875 issues (the largest balanced size, limited by the number of
 questions), and always test on the same NLBSE'24 test set.
 
@@ -271,6 +271,17 @@ HTML template comments and markdown symbols are removed; whitespace is
 normalised; text is lowercased. Stop words and numbers are kept. The
 LLM is not given the cleaned text: it reads the original title and body
 (Section~\ref{sec:llm}).
+
+\textbf{Data augmentation.} To make the training data less tied to each
+project's template and name, every training issue also gets two extra
+copies with the same label (1,500 NLBSE'24 issues give 3,000 copies).
+In each copy, template headings are dropped with probability 0.5,
+\lq\lq{}(automated)'' template sections with probability 0.5, project
+names (for example \texttt{react}, \texttt{vscode}, \texttt{tf}) are
+replaced by one shared word, 10\% of the ordinary words are deleted, and
+one pair of words is swapped per 20 words. The \texttt{codetoken} and
+\texttt{urltoken} placeholders are never changed, and the test set is
+never augmented.
 
 \subsection{Three test setups}
 We test every model on each of the five repositories in turn and report
@@ -370,7 +381,10 @@ are never used), weighted 5$\times$. Issues are chosen either at random
 (10 seeds) or by \emph{uncertainty sampling}: retrain, then label the 10
 issues the model is least sure about, and repeat. $k=0$ reproduces the
 unseen setup. Without the extra weight, $k=300$ reproduces the mixed
-setup (0.761 for LR); with the 5$\times$ weight it reaches 0.781.
+setup (0.761 for LR); with the 5$\times$ weight it reaches 0.781. The
+choices of $k$, weight and sampling are compared on the test set, so we
+show the whole curve instead of a single best point
+(Section~\ref{sec:limits}).
 
 \subsection{Evaluation protocol}
 We rank models by macro-F1, the plain average of the F1 scores of the
