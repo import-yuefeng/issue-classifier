@@ -265,7 +265,7 @@ Labels stay balanced (1,000 per class). Rebuilding gives a byte-identical file.
 
 ## Reproducibility
 
-- Seeds: 42 for all models; DistilBERT is also run with seeds 43 and 44.
+- Seeds: 42 for all models; DistilBERT is also run with seeds 43 and 44; RQ4 random sampling uses 10 seeds.
 - DistilBERT hyperparameters are fixed in `models/transformer.py` (3 epochs, lr 2e-5, batch 16,
   max 512 tokens) and were not tuned on the test set.
 - Tested with Python 3.14.7, pandas 3.0.6, scikit-learn 1.9.1, numpy 2.5.3, torch 2.14.1,
@@ -276,6 +276,6 @@ Labels stay balanced (1,000 per class). Rebuilding gives a byte-identical file.
   `llama3.1:8b` on an Apple M5 (16 GB). As a check, `analysis.stats` re-run in that
   environment reproduced the committed confidence intervals and paired tests exactly, and the adaptation
   run reproduces the committed unseen (k = 0) and mixed (k = 300) scores.
-- Checked on 25 Oct 2026: a fresh clone running `./reproduce.sh --fast` in both folders reproduced every
-  committed result file exactly (timing columns aside), and `python -m src.build_subset` rebuilt the
+- A fresh clone running `./reproduce.sh --fast` in both folders reproduced the committed TF-IDF and
+  DistilBERT result files exactly (timing columns aside), and `python -m src.build_subset` rebuilt the
   NLBSE'23 subset byte-for-byte (SHA-256 `ec142389…`).
