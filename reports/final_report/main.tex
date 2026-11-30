@@ -246,8 +246,7 @@ competition results and next to \cite{aracena2025} without any
 conversion. We fixed the DistilBERT hyperparameters before the first run,
 and we pick every cascade threshold and calibration temperature using only
 the \emph{other} repositories (Section~\ref{sec:cascade}), so none of
-these settings sees the test set. For \rqref{4} we show the whole
-learning curve instead of a single best point (Section~\ref{sec:limits}).
+these settings sees the test set.
 
 For \rqref{2} we also use NLBSE'23, a set of 1,275,881 issues from many
 repositories. After removing every issue that mentions one of the five
@@ -371,7 +370,10 @@ are never used), weighted 5$\times$. Issues are chosen either at random
 (10 seeds) or by \emph{uncertainty sampling}: retrain, then label the 10
 issues the model is least sure about, and repeat. $k=0$ reproduces the
 unseen setup. Without the extra weight, $k=300$ reproduces the mixed
-setup (0.761 for LR); with the 5$\times$ weight it reaches 0.781.
+setup (0.761 for LR); with the 5$\times$ weight it reaches 0.781. The
+choices of $k$, weight and sampling are compared on the test set, so we
+show the whole curve instead of a single best point
+(Section~\ref{sec:limits}).
 
 \subsection{Evaluation protocol}
 We rank models by macro-F1, the plain average of the F1 scores of the
