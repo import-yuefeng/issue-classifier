@@ -47,8 +47,9 @@ training. We compare cheap models (TF-IDF with Logistic Regression,
 Linear SVM and Random Forest), a fine-tuned DistilBERT and an LLM
 (Llama~3.1~8B, run on our own laptop) on the NLBSE'24 dataset, on known
 and on \emph{unseen} projects. We find four things. (1) On known
-projects, the cheap models beat the LLM by about 10 macro-F1 points and
-are about 25{,}000$\times$ faster. (2) On an unseen project, every model
+projects, the best cheap model (Linear SVM) beats the LLM by 7.8
+(within) to 9.7 (mixed) macro-F1 points and is about 25{,}000$\times$
+faster. (2) On an unseen project, every model
 drops by 12--21 points, and even 214{,}875 extra issues from other
 projects do not fix this (0.649). (3) Our main idea, a \emph{cascade},
 solves most of the cost problem: a cheap model labels the issues it is
@@ -263,10 +264,13 @@ original project; anyone who reuses our copy of the data should follow
 the terms of the original competition repositories.
 
 \subsection{Pre-processing}
-The same cleaning is used for every model: title and body are joined;
+The same cleaning is used for every trained model (TF-IDF and
+DistilBERT): title and body are joined;
 code blocks become \texttt{codetoken}; links become \texttt{urltoken};
 HTML template comments and markdown symbols are removed; whitespace is
-normalised; text is lowercased. Stop words and numbers are kept.
+normalised; text is lowercased. Stop words and numbers are kept. The
+LLM is not given the cleaned text: it reads the original title and body
+(Section~\ref{sec:llm}).
 
 \subsection{Three test setups}
 We test every model on each of the five repositories in turn and report
@@ -304,6 +308,7 @@ $2\times10^{-5}$, batch 16, max 512 tokens). These values were fixed
 before testing. We run three seeds (42, 43, 44) and report the mean.
 
 \subsection{LLM baseline}
+\label{sec:llm}
 Our LLM is Llama~3.1~8B \cite{llama3}, which we run on our own laptop
 with Ollama, so it costs nothing to call. We use it zero-shot: it gets no
 training issues. Each prompt holds a short definition of the three labels
@@ -364,7 +369,8 @@ project's own \emph{training} split ($k\in\{10,\dots,300\}$; test issues
 are never used), weighted 5$\times$. Issues are chosen either at random
 (10 seeds) or by \emph{uncertainty sampling}: retrain, then label the 10
 issues the model is least sure about, and repeat. $k=0$ reproduces the
-unseen setup and $k=300$ reproduces the mixed setup.
+unseen setup. Without the extra weight, $k=300$ reproduces the mixed
+setup (0.761 for LR); with the 5$\times$ weight it reaches 0.781.
 
 \subsection{Evaluation protocol}
 We rank models by macro-F1, the plain average of the F1 scores of the
@@ -407,10 +413,12 @@ $^{b}$7\%; $^{c}$44\%. Thresholds chosen leave-one-repo-out.}
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:main} lists the main scores. If a model has already seen
-the project, the cheap models are clearly ahead of the LLM: the SVM
-scores 9.7 points higher and DistilBERT 10.4 points higher (both
-$p=0.001$). At the same time the SVM needs 0.07 ms per issue against
+Table~\ref{tab:main} lists the main scores. In the mixed setup, where
+the models have seen the project, the trained models are clearly ahead
+of the LLM: the SVM scores 9.7 points higher and DistilBERT 10.4 points
+higher (both $p=0.001$). Within a single project the SVM is still 7.8
+points ahead ($p=0.001$), but DistilBERT, trained on only 300 issues, is
+3.2 points \emph{below} the LLM ($p=0.02$). At the same time the SVM needs 0.07 ms per issue against
 1,853 ms for the LLM, roughly 25{,}000 times less. Treat this ratio only
 as an order of magnitude, since the two were timed on different machines
 with different methods (Section~\ref{sec:limits}). Training a TF-IDF
@@ -482,8 +490,9 @@ and \texttt{react} (0.816 $\rightarrow$ 0.635).
 \textbf{Does more data from other projects help?} Table~\ref{tab:nlbse23}
 shows the NLBSE'23 learning curve. At the same size (1.2k), training on
 many projects instead of four gives no significant gain
-($p=0.16$--$0.82$). More data does help: at 20k--50k every model gains
-3.5--6.8 points over the unseen setup ($p\le0.04$). But the curve
+($p=0.16$--$0.82$). More data does help: at 50k every model gains
+3.5--6.8 points over the unseen setup ($p\le0.01$); at 20k the gains are
+3.0--5.4 points ($p\le0.042$). But the curve
 flattens. Quadrupling the data from 50k to 214k adds only 2--3 points to
 the linear models, and even then they stay about 12.5 points below the
 mixed setup, where they had seen just 300 issues from the test project.
@@ -803,12 +812,14 @@ machine using a single method.
 for multiple comparisons (for example with Holm's method
 \cite{holm1979}). Most key results have $p\le0.001$, which a correction
 would not change much, but results near the 0.05 line (for example
-$p=0.012$ and $p\le0.04$) should be read with care.
+$p=0.012$ and $p=0.042$) should be read with care.
 \end{itemize}
 
-\noindent\textbf{Internal validity.} All models share one cleaning
-function, one split and one scoring script, so differences come from the
-models, not the pipeline. A fresh clone reproduced every result file.
+\noindent\textbf{Internal validity.} All trained models share one
+cleaning function, and all models, including the LLM, share one split
+and one scoring script, so differences come from the models, not the
+pipeline. A fresh clone reproduced the TF-IDF and DistilBERT result
+files.
 \textbf{Construct validity.} Macro-F1 fits a balanced, three-class task,
 but real issue streams are not balanced; a deployed system should also
 report per-class recall, especially for bugs. \textbf{External
@@ -878,8 +889,9 @@ should be checked before deployment.
 \toprule
 RQ & Answer \\
 \midrule
-RQ1 & With the project seen, TF-IDF matches DistilBERT and beats a
-zero-shot LLM by about 10 points at about 25{,}000$\times$ lower cost. \\
+RQ1 & With the project seen (mixed), TF-IDF matches DistilBERT and the
+SVM beats a zero-shot LLM by 9.7 points at about 25{,}000$\times$ lower
+cost. \\
 RQ2 & All models lose 12--21 points on a new project. 214k issues from
 other projects only reach 0.649; the gap is about the project, not data
 size. \\
@@ -907,12 +919,16 @@ GitHub bot.
 % =====================================================================
 \section*{Reproducibility}
 Code, data and results:
-\url{https://github.com/import-yuefeng/issue-classifier}. One script
-(\texttt{reproduce.sh}) runs every experiment; \texttt{--fast} runs
-TF-IDF and all analysis in about 5 minutes. Seeds: 42 for all models,
-plus 43 and 44 for DistilBERT. Package versions are pinned in
-\texttt{requirements.txt}. A fresh clone reproduced every committed
-result file exactly (timing columns aside).
+\url{https://github.com/import-yuefeng/issue-classifier}. Each dataset
+folder (\texttt{nlbse24/}, \texttt{nlbse23/}) has one script,
+\texttt{reproduce.sh}, that re-runs its experiments. The LLM predictions
+are stored in the repository, so the script reuses them instead of
+calling the LLM again (a full LLM run takes about 45 minutes).
+\texttt{nlbse24/reproduce.sh --fast} skips DistilBERT and takes about 15
+minutes. Seeds: 42 for all models, plus 43 and 44 for DistilBERT, and 10
+seeds for random sampling in \rqref{4}. Package versions are pinned in
+\texttt{requirements.txt}. A fresh clone reproduced the committed TF-IDF
+and DistilBERT result files exactly (timing columns aside).
 
 \section*{AI-Assistance Log}
 Generative AI tools were used for code scaffolding, debugging, and
