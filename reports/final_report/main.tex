@@ -613,10 +613,10 @@ needs only 1,500 issues that include the test project.}
 
 \subsection{RQ3: Confidence routing}
 
-\textbf{Calibration.} Raw LR is under-confident: within-project its
+\textbf{Calibration.} Raw LR is under-confident: within one project its
 mean confidence is 0.57 while its accuracy is 0.74 (ECE 0.17--0.18).
-Temperature scaling, fitted leave-one-repo-out, fixes this
-(Table~\ref{tab:ece}).
+Temperature scaling, fitted leave-one-repo-out, fixes this: the ECE of
+LR falls to 0.025--0.042 in every setup (Table~\ref{tab:ece}).
 
 \begin{table}[t]
 \centering
@@ -635,25 +635,32 @@ Unseen & 0.116 $\rightarrow$ 0.032 & 0.089 $\rightarrow$ 0.029 \\
 \end{tabular}
 \end{table}
 
-\textbf{Confidence is informative.} If DistilBERT labels only the 50\%
-of issues it is most sure about, accuracy on unseen projects rises from
-0.668 to 0.775 (LR: 0.595 $\rightarrow$ 0.696). In the mixed setup, 50\%
-coverage gives 0.898 (DistilBERT) and 0.892 (LR).
+\textbf{Confidence is informative.} Before building a cascade we
+checked that a confident answer is more often right. If DistilBERT
+labels only the 50\% of issues it is most sure about, its accuracy on
+unseen projects rises from 0.668 to 0.775 (LR: 0.595 $\rightarrow$
+0.696). In the mixed setup, the same 50\% gives 0.898 (DistilBERT) and
+0.892 (LR).
 
-\textbf{Two-level cascade.} With honest thresholds, LR $\rightarrow$
-DistilBERT reaches 0.793 in the mixed setup, significantly better than
-DistilBERT alone (0.780, $p=0.008$), while sending only 44\% of issues
-to DistilBERT (4.1 vs.\ 9.1 ms per issue). On unseen projects it ties
-with DistilBERT (0.653 vs.\ 0.656, $p=0.32$) at lower cost. Choosing
-the threshold on the test set would overstate the cascade by only
-0.2--1.0 points (0.2 mixed, 0.7 unseen, 1.0 within), so the result is not a test-set artefact.
+\textbf{Two-level cascade.} With thresholds chosen on the other
+projects, LR $\rightarrow$ DistilBERT reaches 0.793 in the mixed setup.
+This is significantly better than DistilBERT alone (0.780, $p=0.008$),
+and it costs less than half, because only 44\% of issues go to
+DistilBERT (4.1 vs.\ 9.1\,ms per issue). On unseen projects it ties with
+DistilBERT (0.653 vs.\ 0.656, $p=0.32$), again at lower cost. To check
+that this is not luck, we also chose the threshold on the test set:
+that would raise the score by only 0.2--1.0 points (0.2 mixed, 0.7
+unseen, 1.0 within), so the result is not a test-set artefact.
 
 \textbf{Three-level cascade.} Table~\ref{tab:cascade} shows the full
-cascade under an LLM budget. With the project seen, sending just 7\% of
-issues to the LLM gives 0.801, the best score in the whole study. On
-unseen projects, the cascade \emph{matches} the LLM using only 28\% of
-the LLM calls (3.6$\times$ less LLM compute) and \emph{beats} it
-with 44\% (0.700 vs.\ 0.677, $p=0.012$).
+cascade under each LLM budget. With the project seen, sending just 7\%
+of issues to the LLM gives 0.801, the best score in the whole study. On
+unseen projects, the cascade \emph{matches} the LLM with only 28\% of
+the LLM calls (3.6$\times$ less LLM compute) and \emph{beats} it with
+44\% (0.700 vs.\ 0.677, $p=0.012$). Within one project the cascade
+(0.761) does not beat the word + char SVM alone (0.781): there the
+cheap model is already sure about most issues, so passing issues on
+helps less.
 
 \begin{table}[t]
 \centering
