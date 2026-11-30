@@ -8,7 +8,7 @@
 |---|---|
 | Dhruv | III.B Pre-processing; IV.A Lightweight baselines; IV.B Strong modern model; IV.D Calibrated cascade; V.B RQ2; V.C RQ3; V.E Error analysis |
 | Snehal | III.A Dataset; III.C Three test setups; IV.C LLM baseline; IV.F Evaluation protocol; V.A RQ1; VI.A–D Novelty, Significance, Impact, Relevance; VI.G Limitations |
-| Tom | Abstract; I Introduction; II Related Work; IV.E Few-label adaptation; V.D RQ4; VI.E–F; VII Future Work; VIII Broader Impact and Ethics; IX Conclusion |
+| Tom | Abstract; I Introduction; II Related Work; IV.E Few-label adaptation; V.D RQ4; VI.E–F; VII Broader Impact and Ethics; VIII Conclusion |
 
 Edit only your own sections, so that changes don't conflict. Every number must come from a result file in `nlbse24/results/` or `nlbse23/results/`.
 

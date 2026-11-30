@@ -807,8 +807,7 @@ are inconsistent; the shared errors include a few such cases.
 \item \emph{Timing.} We timed TF-IDF and DistilBERT on an Apple M3 Max,
 one issue after another, but timed the LLM on an Apple M5 as throughput
 with four requests at once. The speed ratios are therefore only rough
-orders of magnitude. We intend to time all models again on a single
-machine using a single method.
+orders of magnitude.
 \item \emph{Many tests.} We report many paired tests and did not correct
 for multiple comparisons (for example with Holm's method
 \cite{holm1979}). Most key results have $p\le0.001$, which a correction
@@ -827,49 +826,6 @@ report per-class recall, especially for bugs. \textbf{External
 validity.} The five projects are large and popular. Smaller projects
 with short or template-free issues may behave differently, which is why
 the few-label recipe matters.
-
-% =====================================================================
-\section{Planned Improvements and Future Work}
-
-\begin{enumerate}
-\item \textbf{Agentic triage (requested next step).} Wrap the cascade
-in an agent that runs as a GitHub bot. The agent would (a) label
-confident issues itself, (b) for uncertain ones, call tools such as
-repository search, duplicate search and the project's issue template
-before asking the LLM, and (c) post a suggested label with a short
-reason for a maintainer to accept or reject. Each accepted or rejected
-label is fed back as a new training example, which joins RQ3 and RQ4
-into one loop. We will evaluate it with the same honest thresholds,
-measuring macro-F1, LLM calls and maintainer clicks per 100 issues.
-\item \textbf{Data augmentation for unseen projects.} We have built
-(but not yet evaluated) template dropout, project-name masking and EDA
-word deletion/swap. The aim is to stop models leaning on each project's
-template and name, which is the main error source we found.
-\item \textbf{Stronger LLM settings.} Run the prepared 3-shot prompt,
-a larger open model, and a small fine-tuned LLM inside the cascade.
-\item \textbf{Cost-weighted metrics.} Report a triage cost that counts
-LLM calls and maintainer review time, and choose the operating point
-from that cost.
-\item \textbf{Wider evaluation.} More projects, a time-based split
-(train on older issues, test on newer), and the full 1.1M-issue NLBSE'23
-pool on a larger machine.
-\end{enumerate}
-
-\textbf{How we will evaluate the agent.} An agent must be judged on
-trust, not only on accuracy. Our plan has four parts.
-(1) \emph{Offline replay:} feed the NLBSE'24 test issues to the agent in
-time order and measure macro-F1, per-class recall, LLM calls and tool
-calls per issue. (2) \emph{Confident-but-wrong rate:} the share of
-labels the agent applies on its own that are wrong. This is the most
-harmful error, so we will set the thresholds to keep it under a fixed
-limit (for example 5\%). (3) \emph{Human control:} the agent only
-\emph{suggests} labels; it never closes, edits or assigns issues. A
-maintainer can accept or override with one click, and every suggestion
-shows its reason and the tools it used, so it can be checked later.
-(4) \emph{Small user study:} with a few maintainers, measure the override
-rate, the time saved per issue, and whether they trust the reasons
-given. The agent should say \lq\lq{}not sure'' when its tools disagree,
-rather than guess.
 
 % =====================================================================
 \section{Broader Impact and Ethics}
@@ -914,8 +870,7 @@ not fix it. Two simple tools do help: (1) a calibrated cascade that
 sends only the unsure issues to stronger models (best score 0.801 with
 only 7\% LLM calls; it beats the LLM on new projects), and (2) asking a
 maintainer to label 50--100 of the most unsure issues from the new
-project. Our next step is to turn this into an agent that works as a
-GitHub bot.
+project.
 
 % =====================================================================
 \section*{Reproducibility}
