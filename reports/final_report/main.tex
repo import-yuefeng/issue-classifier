@@ -807,8 +807,7 @@ are inconsistent; the shared errors include a few such cases.
 \item \emph{Timing.} We timed TF-IDF and DistilBERT on an Apple M3 Max,
 one issue after another, but timed the LLM on an Apple M5 as throughput
 with four requests at once. The speed ratios are therefore only rough
-orders of magnitude. We intend to time all models again on a single
-machine using a single method.
+orders of magnitude.
 \item \emph{Many tests.} We report many paired tests and did not correct
 for multiple comparisons (for example with Holm's method
 \cite{holm1979}). Most key results have $p\le0.001$, which a correction
@@ -871,8 +870,7 @@ not fix it. Two simple tools do help: (1) a calibrated cascade that
 sends only the unsure issues to stronger models (best score 0.801 with
 only 7\% LLM calls; it beats the LLM on new projects), and (2) asking a
 maintainer to label 50--100 of the most unsure issues from the new
-project. Our next step is to turn this into an agent that works as a
-GitHub bot.
+project.
 
 % =====================================================================
 \section*{Reproducibility}
