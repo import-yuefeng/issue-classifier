@@ -724,9 +724,9 @@ report full curves; Section~\ref{sec:limits}).
 
 \subsection{Impact}
 For a project that receives 1,000 issues, the zero-shot LLM alone
-needs about 31 minutes of local compute (1,853 ms each). With the
-project seen, the cascade calls the LLM for only about 70 of them, needs
-about 2 minutes in total, and is 12.5 points more accurate. On a new
+needs 31 minutes of local compute (1,853 ms each). With the
+project seen, the cascade calls the LLM for only 69 of them, needs
+2.2 minutes in total, and is 12.5 points more accurate. On a new
 project, the steps are simple: begin with the model trained on other projects,
 let a maintainer label the 50--100 issues it is most unsure about, and
 retrain, which takes only seconds with TF-IDF. This brings the model up
@@ -756,7 +756,8 @@ LLM alone (any)               & 0.677 & 1,000 & 31 min \\
 \end{table}
 
 If the team only auto-labels the 50\% most confident issues,
-they can expect about 77\% (unseen) to 90\% (seen) accuracy on those,
+they can expect 77.5\% (unseen) to 89.8\% (seen) accuracy on those with
+DistilBERT,
 and review the rest.
 
 \subsection{Relevance}
@@ -778,7 +779,7 @@ Table~\ref{tab:guide} turns our results into simple advice.
 \toprule
 Situation & Use & Why \\
 \midrule
-Project seen, small budget & TF-IDF + SVM & (0.774) at 0.07 ms and $<$1.5 MB; no GPU \\
+Project seen, small budget & TF-IDF + SVM & (0.774) at 0.07 ms and 1.0 MB; no GPU \\
 Project seen, best quality & LR$\rightarrow$DB$\rightarrow$LLM, 10\% budget & (0.801), only 7\% of issues reach the LLM \\
 New project, no labels & LR$\rightarrow$DB$\rightarrow$LLM, 50\% budget & (0.700), beats the LLM alone \\
 New project, a maintainer can label & LR + 50--100 most uncertain labels & (0.72--0.76), retrain in seconds \\
