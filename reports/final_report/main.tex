@@ -531,30 +531,35 @@ so this comparison is only for context, not a fair head-to-head test.
 
 \subsection{RQ2: Unseen projects}
 
-Every model loses 12.4--20.8 points on a project it has not seen
-(Table~\ref{tab:main}). TF-IDF models lose the most (18.4--20.8 points),
-because they rely on words that are specific to each project.
-DistilBERT loses the least (12.4 points) and is significantly better
-than the best TF-IDF model on unseen projects (+6.6 points,
-$p=0.001$). The LLM is now the best single model (0.677), +8.6 points
-over the SVM ($p=0.001$), but only +2.1 over DistilBERT, which is not
-significant ($p=0.12$), at 206$\times$ DistilBERT's cost (1,853 vs.\
-9.0 ms per issue).
+Every model gets worse on a project it has not seen: from mixed to
+unseen, the scores drop by 12.4--20.8 points (Table~\ref{tab:main}).
+TF-IDF models drop the most (18.4--20.8 points), because they rely on
+words that are specific to each project, such as its name and the
+headings of its issue template. DistilBERT drops the least (12.4 points)
+and is significantly better than the best TF-IDF model on unseen
+projects (+6.6 points, $p=0.001$). The LLM is now the best single model
+(0.677), +8.6 points over the SVM ($p=0.001$), but only +2.1 over
+DistilBERT, which is not significant ($p=0.12$), and it costs
+206$\times$ more per issue (1,853 vs.\ 9.0\,ms).
 
-From within-project to unseen, the largest drops for the SVM are on
-\texttt{tensorflow}
+The drop is not the same for every project. From within-project to
+unseen, the SVM falls most on \texttt{tensorflow}
 (0.841 $\rightarrow$ 0.565), \texttt{vscode} (0.707 $\rightarrow$ 0.482)
 and \texttt{react} (0.816 $\rightarrow$ 0.635).
 
-\textbf{Does more data from other projects help?} Table~\ref{tab:nlbse23}
-shows the NLBSE'23 learning curve. At the same size (1.2k), training on
-many projects instead of four gives no significant gain
+\textbf{Does more data from other projects help?} If the drop came only
+from having too little data, more data should close it. To test this we
+trained on NLBSE'23 issues from other projects
+(Table~\ref{tab:nlbse23}). At the same size as the unseen setup (1.2k),
+training on many projects instead of four gives no significant gain
 ($p=0.16$--$0.82$). More data does help: at 50k every model gains
-3.5--6.8 points over the unseen setup ($p\le0.01$); at 20k the gains are
-3.0--5.4 points ($p\le0.042$). But the curve
-flattens. Quadrupling the data from 50k to 214k adds only 2.7 (LR) and
-2.2 (SVM) points, and even then they stay 11.2 (LR) and 12.6 (SVM)
-points below the mixed setup, where they had seen just 300 issues from the test project.
+3.5--6.8 points over the unseen setup ($p\le0.01$), and at 20k the gains
+are 3.0--5.4 points ($p\le0.042$). But the curve flattens (Fig.~\ref{fig:curve}).
+Going from 50k to 214k adds only 2.7 (LR) and 2.2 (SVM) points, and
+even then the models stay 11.2 (LR) and 12.6 (SVM) points below the
+mixed setup, where they had seen just 300 issues from the test project.
+So the main problem is the project being new, not the amount of
+data.
 
 \begin{table}[t]
 \centering
