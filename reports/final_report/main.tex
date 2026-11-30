@@ -370,13 +370,18 @@ when it is not:
 \text{LLM}(x) & \text{otherwise.}
 \end{cases}
 \]
-Here $c(x)$ is the model's confidence (its highest class probability)
-and $\tau_1,\tau_2$ are the thresholds. Raw LR confidence is too low
-(the model is right more often than it thinks), so we first calibrate it
-with temperature scaling. We also report a simpler 2-level cascade
-(LR $\rightarrow$ DistilBERT). For the 3-level cascade we set a
-\emph{budget}: the largest share of issues allowed to reach the LLM
-(10\%, 30\% or 50\%).
+Here $c(x)$ is the model's confidence, which is its highest class
+probability, and $\tau_1,\tau_2$ are the thresholds. LR goes first
+because it is the cheapest (0.07\,ms per issue), and the LLM goes last
+because it is the most costly (1,853\,ms). We also report a simpler
+2-level cascade (LR $\rightarrow$ DistilBERT). For the 3-level cascade
+we set a \emph{budget}, which is the largest share of issues allowed to
+reach the LLM (10\%, 30\% or 50\%).
+
+The cascade only works if the confidence can be trusted. Raw LR
+confidence is too low: within one project LR is right 74\% of the time
+but its mean confidence is only 0.57. So we calibrate both LR and
+DistilBERT before choosing thresholds.
 
 \textbf{Temperature scaling.} A model gives a score (logit) $z_j$ for
 each class $j$. Temperature scaling divides all scores by one number
@@ -385,20 +390,32 @@ $T>0$ before the softmax:
 p_j=\frac{\exp(z_j/T)}{\sum_k \exp(z_k/T)}, \qquad c(x)=\max_j p_j .
 \]
 $T>1$ makes the model less sure and $T<1$ makes it more sure. The
-predicted label does not change, only the confidence. We measure how
-well confidence matches accuracy with the expected calibration error,
+predicted label does not change, only the confidence. $T$ is the value
+that gives the lowest log loss on the other four repositories
+(\texttt{fit\_temperature()} in \texttt{nlbse24/analysis/routing\_cv.py}).
+For LR it comes out below 1 (0.44 within one project, 0.56 on unseen
+projects), so it makes LR more sure, which is what we wanted. We measure
+how well confidence matches accuracy with the expected calibration
+error,
 \[
 \text{ECE}=\sum_{b}\frac{|B_b|}{n}\,\bigl|\text{acc}(B_b)-\text{conf}(B_b)\bigr|,
 \]
-where the test issues are grouped into bins $B_b$ by confidence.
+where the test issues are grouped into 15 bins $B_b$ by confidence.
 
-\textbf{Choosing thresholds without the test set.} For each test
-repository $r$: (1) fit $T$ on the predictions for the other four
-repositories; (2) on those same four repositories, pick the thresholds
+\textbf{Choosing thresholds without the test set.} Our first cascade
+picked its threshold by looking at the test results, which makes the
+score look better than it really is, so we did not keep it. Now every
+choice is made leave-one-repo-out (\texttt{calibrate\_loro()} in
+\texttt{routing\_cv.py} and \texttt{cascade\_llm.py}). For each test
+repository $r$:
+\begin{enumerate}
+\item fit $T$ on the predictions for the other four repositories;
+\item on those same four repositories, pick the thresholds
 $\tau_1,\tau_2$ that give the best macro-F1 while keeping the share of
-issues sent to the LLM under the budget; (3) apply $T$, $\tau_1$ and
-$\tau_2$ unchanged to repository $r$. Repository $r$ is never used to
-choose anything.
+issues sent to the LLM under the budget;
+\item apply $T$, $\tau_1$ and $\tau_2$ unchanged to repository $r$.
+\end{enumerate}
+So repository $r$ is never used to choose anything.
 
 \subsection{Few-label adaptation}
 Starting from the unseen setup, we add $k$ labelled issues from the new
