@@ -395,7 +395,7 @@ three classes; since the classes are equal in size, no class dominates
 it. Alongside it we report accuracy when only part of the issues is
 labelled (coverage), the expected calibration error (ECE), the time per
 issue and the model size. Each score comes with a bootstrap 95\%
-confidence interval \cite{efron1993}, which is roughly $\pm0.02$. To
+confidence interval \cite{efron1993}, which is $\pm0.019$ to $\pm0.025$. To
 decide whether one model really beats another, we run a paired bootstrap
 test on the same test issues. Every random seed and package version is
 fixed and written to a log.
@@ -491,14 +491,15 @@ so this comparison is only for context, not a fair head-to-head test.
 
 \subsection{RQ2: Unseen projects}
 
-Every model loses 12--21 points on a project it has not seen
-(Table~\ref{tab:main}). TF-IDF models lose the most (18--21 points),
+Every model loses 12.4--20.8 points on a project it has not seen
+(Table~\ref{tab:main}). TF-IDF models lose the most (18.4--20.8 points),
 because they rely on words that are specific to each project.
 DistilBERT loses the least (12.4 points) and is significantly better
 than the best TF-IDF model on unseen projects (+6.6 points,
 $p=0.001$). The LLM is now the best single model (0.677), +8.6 points
 over the SVM ($p=0.001$), but only +2.1 over DistilBERT, which is not
-significant ($p=0.12$), at about 200$\times$ DistilBERT's cost.
+significant ($p=0.12$), at 206$\times$ DistilBERT's cost (1,853 vs.\
+9.0 ms per issue).
 
 From within-project to unseen, the largest drops for the SVM are on
 \texttt{tensorflow}
@@ -606,7 +607,7 @@ the threshold on the test set would overstate the cascade by only
 cascade under an LLM budget. With the project seen, sending just 7\% of
 issues to the LLM gives 0.801, the best score in the whole study. On
 unseen projects, the cascade \emph{matches} the LLM using only 28\% of
-the LLM calls (about 3.5$\times$ less LLM compute) and \emph{beats} it
+the LLM calls (3.6$\times$ less LLM compute) and \emph{beats} it
 with 44\% (0.700 vs.\ 0.677, $p=0.012$).
 
 \begin{table}[t]
@@ -640,8 +641,8 @@ and mixed (random: 65\%), and 100 labels recover 98\% (random: 86\%).
 Twenty actively chosen labels (0.659) already beat LR trained on
 214{,}875 issues from other projects (0.649), and 50 labels (0.722)
 beat DistilBERT trained on 50k issues (0.705). Using \emph{only} the
-new project's $k$ issues is much worse: about 50 labels are needed just
-to get back to the unseen level, so other-project data still matters
+new project's $k$ issues is much worse: 50 labels are needed just to
+get back to the unseen level (0.585 vs.\ 0.573), so other-project data still matters
 when labels are few.
 
 \begin{figure}[t]
@@ -671,7 +672,7 @@ when labels are few.
 \end{tikzpicture}
 \caption{RQ4: few-label adaptation (mean of 5 repositories). New-project
 issues are weighted 5$\times$. Active learning reaches the \lq\lq{}project
-seen'' level with about 100 labels.}
+seen'' level with 100 labels (98\% of the gap).}
 \label{fig:adapt}
 \end{figure}
 
