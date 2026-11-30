@@ -41,7 +41,8 @@ Limerick, Ireland}
 \begin{abstract}
 GitHub projects get many new issues every day. A maintainer must label
 each one as a \emph{bug}, a \emph{feature} or a \emph{question}. Large
-language models (LLMs) can do this, but they are slow and costly. Also,
+language models (LLMs) can do this, but they are slow: our local LLM
+needs 1.9 s per issue, against 0.07 ms for a TF-IDF model. Also,
 most past studies test a model only on projects it has already seen in
 training. We compare cheap models (TF-IDF with Logistic Regression,
 Linear SVM and Random Forest), a fine-tuned DistilBERT and an LLM
@@ -50,9 +51,10 @@ and on \emph{unseen} projects. We find four things. (1) On known
 projects, the best cheap model (Linear SVM) beats the LLM by 7.8
 (within) to 9.7 (mixed) macro-F1 points and is about 25{,}000$\times$
 faster. (2) On an unseen project, every model
-drops by 12--21 points, and even 214{,}875 extra issues from other
+drops by 12.4--20.8 points, and even 214{,}875 extra issues from other
 projects do not fix this (0.649). (3) Our main idea, a \emph{cascade},
-solves most of the cost problem: a cheap model labels the issues it is
+cuts the time per issue from 1,853 ms (LLM alone) to 131 ms: a cheap
+model labels the issues it is
 sure about and passes only the unsure ones to DistilBERT and then to the
 LLM. It gives the best score in the study (0.801) while only 7\% of
 issues reach the LLM, and on unseen projects it beats the LLM alone
@@ -72,8 +74,9 @@ calibration, active learning, large language models
 Every day, GitHub projects get new issues. Before anyone can work on an
 issue, a maintainer must label it: is it a \emph{bug}, a \emph{feature}
 request, or a \emph{question}? Doing this by hand takes time. An LLM can
-do it well, but it is slow, it needs money or a powerful machine, and it
-may send project data to an outside company.
+do it well, but it is slow (1.9 s per issue for Llama~3.1~8B on our
+laptop), it needs money or a powerful machine, and a hosted LLM may send
+project data to an outside company.
 
 Past work has two gaps. First, LLM studies
 \cite{colavito2025,aracena2025} and the NLBSE'24 tool competition
@@ -90,8 +93,8 @@ never seen?} We split it into four research questions (RQs):
 \item \rqref{1} \emph{Quality vs.\ cost.} Which model is most accurate,
 and how fast and how big is each one?
 \item \rqref{2} \emph{Unseen projects.} How much worse does each model
-get on a new project? Does a lot more training data from other projects
-help?
+get on a new project? Do up to 214{,}875 training issues from other
+projects help?
 \item \rqref{3} \emph{Confidence routing.} Can a cheap model label the
 issues it is sure about, and pass only the unsure ones to a stronger but
 costlier model?
@@ -392,7 +395,7 @@ three classes; since the classes are equal in size, no class dominates
 it. Alongside it we report accuracy when only part of the issues is
 labelled (coverage), the expected calibration error (ECE), the time per
 issue and the model size. Each score comes with a bootstrap 95\%
-confidence interval \cite{efron1993}, which is roughly $\pm0.02$. To
+confidence interval \cite{efron1993}, which is $\pm0.019$ to $\pm0.025$. To
 decide whether one model really beats another, we run a paired bootstrap
 test on the same test issues. Every random seed and package version is
 fixed and written to a log.
@@ -488,14 +491,15 @@ so this comparison is only for context, not a fair head-to-head test.
 
 \subsection{RQ2: Unseen projects}
 
-Every model loses 12--21 points on a project it has not seen
-(Table~\ref{tab:main}). TF-IDF models lose the most (18--21 points),
+Every model loses 12.4--20.8 points on a project it has not seen
+(Table~\ref{tab:main}). TF-IDF models lose the most (18.4--20.8 points),
 because they rely on words that are specific to each project.
 DistilBERT loses the least (12.4 points) and is significantly better
 than the best TF-IDF model on unseen projects (+6.6 points,
 $p=0.001$). The LLM is now the best single model (0.677), +8.6 points
 over the SVM ($p=0.001$), but only +2.1 over DistilBERT, which is not
-significant ($p=0.12$), at about 200$\times$ DistilBERT's cost.
+significant ($p=0.12$), at 206$\times$ DistilBERT's cost (1,853 vs.\
+9.0 ms per issue).
 
 From within-project to unseen, the largest drops for the SVM are on
 \texttt{tensorflow}
@@ -603,7 +607,7 @@ the threshold on the test set would overstate the cascade by only
 cascade under an LLM budget. With the project seen, sending just 7\% of
 issues to the LLM gives 0.801, the best score in the whole study. On
 unseen projects, the cascade \emph{matches} the LLM using only 28\% of
-the LLM calls (about 3.5$\times$ less LLM compute) and \emph{beats} it
+the LLM calls (3.6$\times$ less LLM compute) and \emph{beats} it
 with 44\% (0.700 vs.\ 0.677, $p=0.012$).
 
 \begin{table}[t]
@@ -637,8 +641,8 @@ and mixed (random: 65\%), and 100 labels recover 98\% (random: 86\%).
 Twenty actively chosen labels (0.659) already beat LR trained on
 214{,}875 issues from other projects (0.649), and 50 labels (0.722)
 beat DistilBERT trained on 50k issues (0.705). Using \emph{only} the
-new project's $k$ issues is much worse: about 50 labels are needed just
-to get back to the unseen level, so other-project data still matters
+new project's $k$ issues is much worse: 50 labels are needed just to
+get back to the unseen level (0.585 vs.\ 0.573), so other-project data still matters
 when labels are few.
 
 \begin{figure}[t]
@@ -668,7 +672,7 @@ when labels are few.
 \end{tikzpicture}
 \caption{RQ4: few-label adaptation (mean of 5 repositories). New-project
 issues are weighted 5$\times$. Active learning reaches the \lq\lq{}project
-seen'' level with about 100 labels.}
+seen'' level with 100 labels (98\% of the gap).}
 \label{fig:adapt}
 \end{figure}
 
@@ -720,9 +724,9 @@ report full curves; Section~\ref{sec:limits}).
 
 \subsection{Impact}
 For a project that receives 1,000 issues, the zero-shot LLM alone
-needs about 31 minutes of local compute (1,853 ms each). With the
-project seen, the cascade calls the LLM for only about 70 of them, needs
-about 2 minutes in total, and is 12.5 points more accurate. On a new
+needs 31 minutes of local compute (1,853 ms each). With the
+project seen, the cascade calls the LLM for only 69 of them, needs
+2.2 minutes in total, and is 12.5 points more accurate. On a new
 project, the steps are simple: begin with the model trained on other projects,
 let a maintainer label the 50--100 issues it is most unsure about, and
 retrain, which takes only seconds with TF-IDF. This brings the model up
@@ -752,7 +756,8 @@ LLM alone (any)               & 0.677 & 1,000 & 31 min \\
 \end{table}
 
 If the team only auto-labels the 50\% most confident issues,
-they can expect about 77\% (unseen) to 90\% (seen) accuracy on those,
+they can expect 77.5\% (unseen) to 89.8\% (seen) accuracy on those with
+DistilBERT,
 and review the rest.
 
 \subsection{Relevance}
@@ -774,7 +779,7 @@ Table~\ref{tab:guide} turns our results into simple advice.
 \toprule
 Situation & Use & Why \\
 \midrule
-Project seen, small budget & TF-IDF + SVM & (0.774) at 0.07 ms and $<$1.5 MB; no GPU \\
+Project seen, small budget & TF-IDF + SVM & (0.774) at 0.07 ms and 1.0 MB; no GPU \\
 Project seen, best quality & LR$\rightarrow$DB$\rightarrow$LLM, 10\% budget & (0.801), only 7\% of issues reach the LLM \\
 New project, no labels & LR$\rightarrow$DB$\rightarrow$LLM, 50\% budget & (0.700), beats the LLM alone \\
 New project, a maintainer can label & LR + 50--100 most uncertain labels & (0.72--0.76), retrain in seconds \\
@@ -863,7 +868,7 @@ RQ & Answer \\
 RQ1 & With the project seen (mixed), TF-IDF matches DistilBERT and the
 SVM beats a zero-shot LLM by 9.7 points at about 25{,}000$\times$ lower
 cost. \\
-RQ2 & All models lose 12--21 points on a new project. 214k issues from
+RQ2 & All models lose 12.4--20.8 points on a new project. 214k issues from
 other projects only reach 0.649; the gap is about the project, not data
 size. \\
 RQ3 & A calibrated LR$\rightarrow$DB$\rightarrow$LLM cascade gives the
@@ -879,8 +884,8 @@ RQ4 & 50 actively chosen labels recover 80\% of the gap; 100 recover
 \section{Conclusion}
 Cheap models are enough when they have seen the project: they match or
 beat a zero-shot LLM and are about 25{,}000$\times$ cheaper. On a new
-project all models drop a lot, and more data from other projects does
-not fix it. Two simple tools do help: (1) a calibrated cascade that
+project all models drop by 12.4--20.8 points, and even 214{,}875 issues
+from other projects only reach 0.649. Two simple tools do help: (1) a calibrated cascade that
 sends only the unsure issues to stronger models (best score 0.801 with
 only 7\% LLM calls; it beats the LLM on new projects), and (2) asking a
 maintainer to label 50--100 of the most unsure issues from the new
