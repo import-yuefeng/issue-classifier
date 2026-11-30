@@ -41,7 +41,8 @@ Limerick, Ireland}
 \begin{abstract}
 GitHub projects get many new issues every day. A maintainer must label
 each one as a \emph{bug}, a \emph{feature} or a \emph{question}. Large
-language models (LLMs) can do this, but they are slow and costly. Also,
+language models (LLMs) can do this, but they are slow: our local LLM
+needs 1.9 s per issue, against 0.07 ms for a TF-IDF model. Also,
 most past studies test a model only on projects it has already seen in
 training. We compare cheap models (TF-IDF with Logistic Regression,
 Linear SVM and Random Forest), a fine-tuned DistilBERT and an LLM
@@ -50,9 +51,10 @@ and on \emph{unseen} projects. We find four things. (1) On known
 projects, the best cheap model (Linear SVM) beats the LLM by 7.8
 (within) to 9.7 (mixed) macro-F1 points and is about 25{,}000$\times$
 faster. (2) On an unseen project, every model
-drops by 12--21 points, and even 214{,}875 extra issues from other
+drops by 12.4--20.8 points, and even 214{,}875 extra issues from other
 projects do not fix this (0.649). (3) Our main idea, a \emph{cascade},
-solves most of the cost problem: a cheap model labels the issues it is
+cuts the time per issue from 1,853 ms (LLM alone) to 131 ms: a cheap
+model labels the issues it is
 sure about and passes only the unsure ones to DistilBERT and then to the
 LLM. It gives the best score in the study (0.801) while only 7\% of
 issues reach the LLM, and on unseen projects it beats the LLM alone
@@ -72,8 +74,9 @@ calibration, active learning, large language models
 Every day, GitHub projects get new issues. Before anyone can work on an
 issue, a maintainer must label it: is it a \emph{bug}, a \emph{feature}
 request, or a \emph{question}? Doing this by hand takes time. An LLM can
-do it well, but it is slow, it needs money or a powerful machine, and it
-may send project data to an outside company.
+do it well, but it is slow (1.9 s per issue for Llama~3.1~8B on our
+laptop), it needs money or a powerful machine, and a hosted LLM may send
+project data to an outside company.
 
 Past work has two gaps. First, LLM studies
 \cite{colavito2025,aracena2025} and the NLBSE'24 tool competition
@@ -90,8 +93,8 @@ never seen?} We split it into four research questions (RQs):
 \item \rqref{1} \emph{Quality vs.\ cost.} Which model is most accurate,
 and how fast and how big is each one?
 \item \rqref{2} \emph{Unseen projects.} How much worse does each model
-get on a new project? Does a lot more training data from other projects
-help?
+get on a new project? Do up to 214{,}875 training issues from other
+projects help?
 \item \rqref{3} \emph{Confidence routing.} Can a cheap model label the
 issues it is sure about, and pass only the unsure ones to a stronger but
 costlier model?
