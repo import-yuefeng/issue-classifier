@@ -231,19 +231,22 @@ Few-label adaptation     & --         & --         & --         & \checkmark \\
 \section{Data and Experimental Setup}
 
 \subsection{Dataset}
-We use the NLBSE'24 issue report classification benchmark \cite{nlbse24}:
-3,000 issues from five repositories (\texttt{bitcoin}, \texttt{react},
-\texttt{vscode}, \texttt{opencv}, \texttt{tensorflow}). Labels are
-perfectly balanced: 100 issues per label per repository in both the
-training and the test split. Three test issues that also appear in the
-training set were removed, so 1,497 test issues remain.
+Our data is the NLBSE'24 benchmark for issue report classification
+\cite{nlbse24}. It holds 3,000 GitHub issues taken from five repositories
+(\texttt{bitcoin}, \texttt{react}, \texttt{vscode}, \texttt{opencv},
+\texttt{tensorflow}), each labelled as a bug, a feature or a question.
+Each repository gives 100 issues for every label in the training half and
+again in the test half, so the classes are exactly equal. We found three
+test issues that are copies of training issues and dropped them, which
+leaves 1,497 issues for testing.
 
-\textbf{Why the 50/50 split?} We keep the official split so that our
-numbers can be compared directly with the competition and with
-\cite{aracena2025}. We never tune anything on the test set: DistilBERT
-hyperparameters are fixed in advance, and every cascade threshold and
-calibration temperature is chosen on the \emph{other} repositories
-(Section~\ref{sec:cascade}).
+\textbf{Why the 50/50 split?} Keeping the official split lets readers put our scores next to the
+competition results and next to \cite{aracena2025} without any
+conversion. We fixed the DistilBERT hyperparameters before the first run,
+and we pick every cascade threshold and calibration temperature using only
+the \emph{other} repositories (Section~\ref{sec:cascade}), so none of
+these settings sees the test set. For \rqref{4} we show the whole
+learning curve instead of a single best point (Section~\ref{sec:limits}).
 
 For \rqref{2} we also build a balanced subset of NLBSE'23 (1.3 million
 issues from many repositories), with all five NLBSE'24 projects filtered
@@ -266,14 +269,14 @@ HTML template comments and markdown symbols are removed; whitespace is
 normalised; text is lowercased. Stop words and numbers are kept.
 
 \subsection{Three test setups}
-Each model is evaluated once per repository, and scores are averaged
-over the five repositories (Table~\ref{tab:setups}).
+We test every model on each of the five repositories in turn and report
+the average of the five scores (Table~\ref{tab:setups}).
 
 \begin{table}[t]
 \centering
-\caption{Test setups. \lq\lq{}Mixed'' and \lq\lq{}unseen'' use a similar amount of
-training data, so their difference isolates the effect of a new
-project.}
+\caption{The three test setups. Mixed and unseen are trained on almost
+the same number of issues, so any gap between them comes from the
+project being new, not from having less data.}
 \label{tab:setups}
 \small
 \begin{tabular}{@{}llr@{}}
@@ -301,13 +304,15 @@ $2\times10^{-5}$, batch 16, max 512 tokens). These values were fixed
 before testing. We run three seeds (42, 43, 44) and report the mean.
 
 \subsection{LLM baseline}
-Llama~3.1~8B \cite{llama3} runs locally and for free through Ollama,
-zero-shot. The
-prompt gives the three label definitions and the issue (body cut at
-4,000 characters). We use temperature 0, a fixed seed, and force the
-output into a JSON label schema. Because it is not trained, its score is
-the same in all three setups. Running locally means no project data
-leaves the machine.
+Our LLM is Llama~3.1~8B \cite{llama3}, which we run on our own laptop
+with Ollama, so it costs nothing to call. We use it zero-shot: it gets no
+training issues. Each prompt holds a short definition of the three labels
+and the issue text; very long bodies are trimmed to their first 4,000
+characters. To make the answers repeatable we set the temperature to 0,
+fix the random seed, and only accept a reply that fits a JSON schema with
+one of the three labels. Since nothing is trained, the LLM gives the same
+score in all three setups. Because it runs on our own machine, no issue
+text is sent to an outside service.
 
 \subsection{Calibrated cascade}
 \label{sec:cascade}
@@ -362,12 +367,15 @@ issues the model is least sure about, and repeat. $k=0$ reproduces the
 unseen setup and $k=300$ reproduces the mixed setup.
 
 \subsection{Evaluation protocol}
-The main metric is macro-F1 (the classes are balanced). We also report
-accuracy at a given coverage, expected calibration error (ECE), latency
-per issue and model size. Uncertainty is shown with bootstrap 95\%
-confidence intervals (about $\pm0.02$) \cite{efron1993}. Two models are compared with a
-paired bootstrap test on the same test issues. All seeds and package
-versions are fixed and logged.
+We rank models by macro-F1, the plain average of the F1 scores of the
+three classes; since the classes are equal in size, no class dominates
+it. Alongside it we report accuracy when only part of the issues is
+labelled (coverage), the expected calibration error (ECE), the time per
+issue and the model size. Each score comes with a bootstrap 95\%
+confidence interval \cite{efron1993}, which is roughly $\pm0.02$. To
+decide whether one model really beats another, we run a paired bootstrap
+test on the same test issues. Every random seed and package version is
+fixed and written to a log.
 
 % =====================================================================
 \section{Results}
@@ -399,14 +407,15 @@ $^{b}$7\%; $^{c}$44\%. Thresholds chosen leave-one-repo-out.}
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:main} gives the main results. When the model has seen the
-project, the cheap models win clearly. The SVM is 9.7 points and
-DistilBERT 10.4 points above the zero-shot LLM (both $p=0.001$), while
-the SVM is about 25{,}000$\times$ faster (0.07 ms vs.\ 1,853 ms per
-issue). This ratio is a rough, order-of-magnitude figure, because the
-models were timed on different machines and in different ways
-(Section~\ref{sec:limits}). TF-IDF models train in under 0.5\,s and are under 1.5\,MB.
-DistilBERT takes about 27\,s to train and is 268\,MB.
+Table~\ref{tab:main} lists the main scores. If a model has already seen
+the project, the cheap models are clearly ahead of the LLM: the SVM
+scores 9.7 points higher and DistilBERT 10.4 points higher (both
+$p=0.001$). At the same time the SVM needs 0.07 ms per issue against
+1,853 ms for the LLM, roughly 25{,}000 times less. Treat this ratio only
+as an order of magnitude, since the two were timed on different machines
+with different methods (Section~\ref{sec:limits}). Training a TF-IDF
+model takes less than half a second and the saved model is below
+1.5\,MB; DistilBERT needs about 27\,s to train and takes 268\,MB.
 Fig.~\ref{fig:cost} puts quality and cost on one chart.
 
 \begin{figure}[t]
@@ -443,11 +452,11 @@ cost. The unlabelled red point at 829 ms is the 3-level cascade with a
 \end{figure}
 
 
-Within one project (only 300 training issues) the best model is the
-word+char SVM (0.781); DistilBERT is significantly worse there
-($p<0.001$) because 300 issues are too few to fine-tune it. In the mixed
-setup DistilBERT and the best TF-IDF model are statistically tied
-($p=0.58$).
+When training data comes from the test project alone (300 issues), the
+word+char SVM is the top model (0.781). DistilBERT does significantly
+worse here ($p<0.001$): 300 examples are not enough to fine-tune it well.
+With all five projects in training (mixed), DistilBERT and the best
+TF-IDF model show no significant difference ($p=0.58$).
 
 For context, Aracena \textit{et al.} report 0.857 for a \emph{fine-tuned}
 GPT-4o and 0.655 for zero-shot GPT-4o \cite{aracena2025}. Our zero-shot
@@ -681,17 +690,19 @@ Our results can be trusted for four reasons: (1) a public dataset of
 five large projects, plus a 214k-issue extra set; (2) simple and strong
 baselines (LR, SVM, RF), a modern transformer (DistilBERT, 3 seeds) and
 an LLM; (3) every main result has a 95\% confidence interval and a
-paired significance test; (4) nothing is tuned on the test set.
+paired significance test; (4) no model setting, cascade threshold or
+calibration temperature is tuned on the test set (for \rqref{4} we
+report full curves; Section~\ref{sec:limits}).
 
 \subsection{Impact}
 For a project that receives 1,000 issues, the zero-shot LLM alone
 needs about 31 minutes of local compute (1,853 ms each). With the
 project seen, the cascade calls the LLM for only about 70 of them, needs
 about 2 minutes in total, and is 12.5 points more accurate. On a new
-project, the recipe is: start from the cross-project model, ask a
-maintainer to label the 50--100 issues the model is least sure about,
-and retrain (seconds with TF-IDF). That reaches the \lq\lq{}project seen''
-level. Table~\ref{tab:per1000} shows the cost side for a batch of 1,000 new
+project, the steps are simple: begin with the model trained on other projects,
+let a maintainer label the 50--100 issues it is most unsure about, and
+retrain, which takes only seconds with TF-IDF. This brings the model up
+to the level it reaches when the project is seen. Table~\ref{tab:per1000} shows the cost side for a batch of 1,000 new
 issues.
 
 \begin{table}[t]
@@ -776,16 +787,18 @@ results may differ for very small or non-English projects.
 \item \emph{One LLM, zero-shot.} We ran one local 8B model and did not
 run the 3-shot or fine-tuned variants; a fine-tuned LLM is stronger
 \cite{aracena2025}.
-\item \emph{Adaptation choices.} $k$, the weight and the strategy are
-compared on the test set. We report the full curves instead of one
-tuned point, and fixed all strategies before running.
+\item \emph{Adaptation choices.} In \rqref{4}, the values of $k$, the
+5$\times$ weight and the choice between random and uncertainty sampling
+are all compared on the test set. To limit this, we decided on every
+strategy before running anything and we show complete curves, not one
+hand-picked result.
 \item \emph{Label noise.} Issue labels are set by maintainers and some
 are inconsistent; the shared errors include a few such cases.
-\item \emph{Timing.} TF-IDF and DistilBERT were timed on an Apple M3
-Max, one issue at a time. The LLM was timed on an Apple M5 as throughput
-with 4 requests in parallel. So the cost ratios are rough,
-order-of-magnitude figures, not exact. We plan to re-time every model on
-one machine with one method.
+\item \emph{Timing.} We timed TF-IDF and DistilBERT on an Apple M3 Max,
+one issue after another, but timed the LLM on an Apple M5 as throughput
+with four requests at once. The speed ratios are therefore only rough
+orders of magnitude. We intend to time all models again on a single
+machine using a single method.
 \item \emph{Many tests.} We report many paired tests and did not correct
 for multiple comparisons (for example with Holm's method
 \cite{holm1979}). Most key results have $p\le0.001$, which a correction
