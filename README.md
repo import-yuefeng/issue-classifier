@@ -35,10 +35,10 @@ python -m models.tfidf_svm
 See [nlbse24/README.md](nlbse24/README.md) for the full results table, confidence intervals and cost figures,
 and `nlbse24/results/figures/` for the report figures.
 
-- **RQ1:** on a project the model has seen, TF-IDF (< 1 ms, < 1.5 MB) matches DistilBERT (9 ms, 268 MB) and
-  beats a zero-shot LLM (Llama 3.1 8B, run locally: 0.677) by ~10 points at ~25,000× lower cost. On unseen
+- **RQ1:** on a project the model has seen (mixed), TF-IDF (0.07 ms, 1.0 MB) matches DistilBERT (9.1 ms, 268 MB),
+  and the SVM beats a zero-shot LLM (Llama 3.1 8B, run locally: 0.677) by 9.7 points at ~25,000× lower cost. On unseen
   projects the LLM is the best single model (0.677 vs 0.590 SVM), but not significantly better than DistilBERT.
-- **RQ2:** every model loses 12–21 points on an unseen project. More data from other projects helps, then
+- **RQ2:** every model loses 12.4–20.8 points on an unseen project. More data from other projects helps, then
   flattens: 214,875 NLBSE'23 issues reach 0.649 vs 0.761–0.774 when the project is seen.
 - **RQ3:** a calibrated LR → DistilBERT cascade, with thresholds chosen on other repos, beats DistilBERT
   alone (0.793 vs 0.780, p = 0.008) while sending only 44% of issues to it. Adding the LLM as a third level:

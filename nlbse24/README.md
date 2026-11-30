@@ -44,7 +44,8 @@ nlbse24/
 results are comparable with published work. 3 test issues that also appear in the training set are
 removed, leaving 1,497 test issues.
 
-**Cleaning** (`src/common.py`, identical for every model): title + body joined; code blocks → `codetoken`;
+**Cleaning** (`src/common.py`, identical for every trained model; the LLM reads the original title and body,
+see *LLM baseline*): title + body joined; code blocks → `codetoken`;
 links → `urltoken`; template comments and markdown symbols removed; whitespace normalised; lowercased.
 Stop words and numbers are kept.
 
@@ -93,7 +94,7 @@ python -m analysis.cascade_llm           # LR → DistilBERT → LLM cascade
 python -m analysis.figures               # results/figures/*.png
 ```
 
-Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 5 minutes; DistilBERT about 1.5 hours on an Apple M3 Max GPU).
+Or run everything with `./reproduce.sh` (`--fast` skips DistilBERT and takes about 15 minutes; DistilBERT adds about 1.5 hours on an Apple M3 Max GPU). The LLM is not re-run: its predictions are stored in `results/predictions/`.
 
 ## Results so far (macro-F1, averaged over 5 repos)
 
@@ -105,11 +106,11 @@ Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 
 | TF-IDF + Random Forest | 0.698 | 0.711 | 0.517 | 0.194 |
 | DistilBERT (3 seeds) | 0.644 | **0.780** | **0.656** | 0.124 |
 
-- Bootstrap 95% confidence intervals are about ±0.02 (`results/stats/confidence_intervals.csv`).
-- DistilBERT is significantly better than the best TF-IDF model on unseen projects (+6.6 points, p < 0.001),
-  significantly worse within-project (p < 0.001), and statistically tied in the mixed setup (p = 0.58).
-- Cost (within-project): TF-IDF trains in < 0.5 s, predicts in < 1 ms per issue and is < 1.5 MB;
-  DistilBERT trains in ~27 s, predicts in 8.9 ms per issue and is 268 MB.
+- Bootstrap 95% confidence intervals are ±0.019 to ±0.025 (`results/stats/confidence_intervals.csv`).
+- DistilBERT is significantly better than the best TF-IDF model on unseen projects (+6.6 points, p = 0.001),
+  significantly worse within-project (p = 0.001), and statistically tied in the mixed setup (p = 0.58).
+- Cost (within-project): TF-IDF trains in 0.05–0.4 s, predicts in 0.07–0.68 ms per issue and is 0.23–1.36 MB;
+  DistilBERT trains in 27 s, predicts in 8.9 ms per issue and is 268 MB.
 
 ### RQ3: confidence routing (`results/stats/`)
 
@@ -155,13 +156,13 @@ the temperature (calibration) and the escalation threshold are chosen on the oth
 | Setup | LR alone | DistilBERT alone | Cascade | Sent to DistilBERT | Cost (ms / issue) | Cascade vs best single model |
 |---|---|---|---|---|---|---|
 | within | 0.740 | 0.644 | 0.739 | 14% | 1.3 | tie with LR (p = 0.88) |
-| mixed | 0.761 | 0.780 | **0.793** | 44% | 4.1 (vs 9.2) | **+1.3 points over DistilBERT, p = 0.008** |
-| unseen | 0.573 | 0.656 | 0.653 | 74% | 6.8 (vs 9.1) | tie with DistilBERT (p = 0.32) |
+| mixed | 0.761 | 0.780 | **0.793** | 44% | 4.1 (vs 9.1) | **+1.3 points over DistilBERT, p = 0.008** |
+| unseen | 0.573 | 0.656 | 0.653 | 74% | 6.8 (vs 9.0) | tie with DistilBERT (p = 0.32) |
 
 - With the project seen, the cascade is **significantly better than either model alone at less than half
   of DistilBERT's cost**. This holds with thresholds chosen on other repos, so it is not a test-set artefact.
 - Choosing the threshold on the test set (`cascade_oracle_threshold`) overstates the cascade by only
-  0.3–1.0 points, so the earlier `cascade.csv` conclusions stand.
+  0.2–1.0 points (0.2 mixed, 0.7 unseen, 1.0 within), so the earlier `cascade.csv` conclusions stand.
 - The honest cascade predictions are saved as `predictions/cascade_lr_distilbert.csv`, so `stats.py` gives them CIs.
 
 ### LLM baseline (`models/llm.py`, `analysis/cascade_llm.py`)
@@ -180,10 +181,11 @@ Its predictions do not depend on the setup, so the same 0.677 appears under with
 | **Llama 3.1 8B, zero-shot** | 0.677 | 0.677 | 0.677 | **1,853 ms** (throughput, 4 in parallel) |
 
 Paired bootstrap (`cascade_llm_tests.csv`):
-- **Project seen: the cheap models win clearly.** The LLM is 9.7 points below the SVM and 10.4 below
-  DistilBERT (both p = 0.001) while being ~25,000× slower than the SVM.
+- **Project seen (mixed): the trained models win clearly.** The LLM is 9.7 points below the SVM and 10.4 below
+  DistilBERT (both p = 0.001) while being ~25,000× slower than the SVM. Within one project the SVM still leads
+  by 7.8 points (p = 0.001), but DistilBERT (300 training issues) is 3.2 points below the LLM (p = 0.02).
 - **Unseen project: the LLM is the best single model**, +8.6 points over the SVM (p = 0.001), but only
-  +2.1 over DistilBERT, which is not significant (p = 0.12), at ~200× DistilBERT's cost.
+  +2.1 over DistilBERT, which is not significant (p = 0.12), at 206× DistilBERT's cost (1,853 vs 9.0 ms per issue).
 - The LLM needs no labelled data, so it is the obvious *fallback* for hard issues, not a replacement.
 
 **Three-level cascade LR → DistilBERT → LLM** (`cascade_llm.csv`): each model answers when it is confident,
@@ -198,14 +200,14 @@ sent to the LLM.
 | within | 30% | 22% | 0.761 | +11.7, p = 0.001 | +8.5, p = 0.001 | 416 |
 
 - **Routing beats the LLM using it on fewer than half of the issues**: on unseen projects the cascade
-  matches the LLM with 28% of the LLM calls (≈3.5× less LLM compute) and beats it with 44%.
+  matches the LLM with 28% of the LLM calls (3.6× less LLM compute) and beats it with 44%.
 - With the project seen, sending just 7% of issues to the LLM gives the best score in the whole study (0.801).
 - Within-project, the best single TF-IDF model (SVM word+char, 0.781) is still better than any cascade
   built on plain LR, so there a well-tuned cheap model alone is enough.
 
 ### Few labelled issues from a new project (`models/tfidf_adapt.py`, `results/adaptation/`)
 
-Unseen projects lose 12–21 points, and even 214,875 issues from other projects (`nlbse23/`) only reach
+Unseen projects lose 12.4–20.8 points, and even 214,875 issues from other projects (`nlbse23/`) only reach
 0.649. So how many labelled issues **from the new project itself** close the gap? Start from the unseen
 setup (other 4 repos, 1,200 issues) and add k issues from the new project's own training split
 (its 300 training issues are the pool; test issues are never used). k = 0 reproduces the unseen
@@ -231,7 +233,7 @@ Macro-F1, mean of 5 repos (`summary.csv`):
 - **Active learning roughly halves the labelling effort.** Share of the unseen → mixed gap recovered by LR:
   50 uncertain labels recover 80% (random: 65%), 100 recover 98% (random: 86%).
 - **Other-project data still matters when labels are few**: with only the k new-project issues, LR needs
-  about 50 labels just to get back to the unseen level.
+  50 labels just to get back to the unseen level (0.585 vs 0.573).
 - Practical recipe for a new project: start with the cross-project model, have a maintainer label the
   ~50–100 issues it is least sure about, retrain (seconds with TF-IDF). That reaches the "project seen" level.
 - Caveat: k, the weight and the strategy are compared on the test set; the curves are reported in full
@@ -263,7 +265,7 @@ Labels stay balanced (1,000 per class). Rebuilding gives a byte-identical file.
 
 ## Reproducibility
 
-- Seeds: 42 for all models; DistilBERT is also run with seeds 43 and 44.
+- Seeds: 42 for all models; DistilBERT is also run with seeds 43 and 44; RQ4 random sampling uses 10 seeds.
 - DistilBERT hyperparameters are fixed in `models/transformer.py` (3 epochs, lr 2e-5, batch 16,
   max 512 tokens) and were not tuned on the test set.
 - Tested with Python 3.14.7, pandas 3.0.6, scikit-learn 1.9.1, numpy 2.5.3, torch 2.14.1,
@@ -274,6 +276,6 @@ Labels stay balanced (1,000 per class). Rebuilding gives a byte-identical file.
   `llama3.1:8b` on an Apple M5 (16 GB). As a check, `analysis.stats` re-run in that
   environment reproduced the committed confidence intervals and paired tests exactly, and the adaptation
   run reproduces the committed unseen (k = 0) and mixed (k = 300) scores.
-- Checked on 25 Oct 2026: a fresh clone running `./reproduce.sh --fast` in both folders reproduced every
-  committed result file exactly (timing columns aside), and `python -m src.build_subset` rebuilt the
+- A fresh clone running `./reproduce.sh --fast` in both folders reproduced the committed TF-IDF and
+  DistilBERT result files exactly (timing columns aside), and `python -m src.build_subset` rebuilt the
   NLBSE'23 subset byte-for-byte (SHA-256 `ec142389…`).
