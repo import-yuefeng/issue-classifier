@@ -729,15 +729,19 @@ seen'' level with 100 labels (98\% of the gap).}
 \end{figure}
 
 \subsection{Error analysis}
-Features are the easiest class in every setup. On unseen projects the
-most common error is a bug labelled as a question (29\% of bugs, for
-both SVM and DistilBERT). 285 of the 1,497 unseen-project test issues
-are wrong \emph{in the same way} for both models, most often
-bug $\rightarrow$ question (71). Many are clear bug reports: two
-\texttt{tensorflow} examples even start with the template line
-\lq\lq{}Issue type: Bug''. The models never saw that project's issue template,
-which explains why a few labelled issues from the new project help so
-much.
+To understand the drop on new projects, we looked at the errors
+(\texttt{nlbse24/analysis/errors.py} and \texttt{error\_examples.py}).
+Features are the easiest class in every setup; on unseen projects their
+F1 is 0.676 for the SVM and 0.761 for DistilBERT. The most common error
+is a bug labelled as a question, which happens to 28.7\% of bugs for the
+SVM and 29.1\% for DistilBERT. 285 of the 1,497 unseen-project test
+issues are wrong \emph{in the same way} for both models, most often
+bug $\rightarrow$ question (71 issues). Many of them are clear bug
+reports: two \texttt{tensorflow} issues even start with the template
+line \lq\lq{}Issue type: Bug'', but both models call them questions. The
+models never saw that project's issue template, which explains why a
+few labelled issues from the new project help so much
+(Section~\ref{sec:rq4}).
 
 % =====================================================================
 \section{Discussion}
