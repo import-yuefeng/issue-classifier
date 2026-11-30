@@ -323,14 +323,26 @@ Unseen & the other 4 repositories & 1,200 \\
 \section{Models and Methods}
 
 \subsection{Lightweight baselines}
-TF-IDF (word uni- and bi-grams) with Logistic Regression (LR), Linear
-SVM and Random Forest (RF), from scikit-learn \cite{sklearn}. We also test an SVM with
-word + character n-grams. All use seed 42.
+TF-IDF turns each issue into weighted counts of single words and word
+pairs, where a word that is rare across issues counts more and a word
+seen in only one issue is dropped (\texttt{make\_vectorizer()} in
+\texttt{nlbse24/src/common.py}). On top of these counts we train three
+classic classifiers from scikit-learn \cite{sklearn}: Logistic
+Regression (LR), Linear SVM and Random Forest (RF). We also test an SVM
+that adds character 2--5-grams to the words, because character pieces
+help with words the model has not seen before. All models use seed 42.
+We chose these because they are cheap: in the within setup they train
+in 0.05--0.4\,s.
 
 \subsection{Strong modern model}
-DistilBERT \cite{sanh2019} fine-tuned on title + body (3 epochs, learning rate
-$2\times10^{-5}$, batch 16, max 512 tokens). These values were fixed
-before testing. We run three seeds (42, 43, 44) and report the mean.
+DistilBERT \cite{sanh2019} is a smaller version of BERT, so it can be
+fine-tuned on a laptop. We fine-tune it on the cleaned title and body
+(\texttt{nlbse24/models/transformer.py}) for 3 epochs, with learning
+rate $2\times10^{-5}$, batch size 16 and at most 512 tokens; 89\% of
+issues fit in 512 tokens and longer ones are cut. We fixed these values
+before the first run and did not tune them on the test set. A
+transformer's score changes a little with the random seed, so we run
+three seeds (42, 43, 44) and report the mean.
 
 \subsection{LLM baseline}
 \label{sec:llm}
