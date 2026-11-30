@@ -44,7 +44,8 @@ nlbse24/
 results are comparable with published work. 3 test issues that also appear in the training set are
 removed, leaving 1,497 test issues.
 
-**Cleaning** (`src/common.py`, identical for every model): title + body joined; code blocks → `codetoken`;
+**Cleaning** (`src/common.py`, identical for every trained model; the LLM reads the original title and body,
+see *LLM baseline*): title + body joined; code blocks → `codetoken`;
 links → `urltoken`; template comments and markdown symbols removed; whitespace normalised; lowercased.
 Stop words and numbers are kept.
 
@@ -93,7 +94,7 @@ python -m analysis.cascade_llm           # LR → DistilBERT → LLM cascade
 python -m analysis.figures               # results/figures/*.png
 ```
 
-Or run everything with `./reproduce.sh` (`--fast` TF-IDF + analysis takes about 5 minutes; DistilBERT about 1.5 hours on an Apple M3 Max GPU).
+Or run everything with `./reproduce.sh` (`--fast` skips DistilBERT and takes about 15 minutes; DistilBERT adds about 1.5 hours on an Apple M3 Max GPU). The LLM is not re-run: its predictions are stored in `results/predictions/`.
 
 ## Results so far (macro-F1, averaged over 5 repos)
 
