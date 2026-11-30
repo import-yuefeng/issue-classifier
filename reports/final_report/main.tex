@@ -421,9 +421,9 @@ points ahead ($p=0.001$), but DistilBERT, trained on only 300 issues, is
 3.2 points \emph{below} the LLM ($p=0.02$). At the same time the SVM needs 0.07 ms per issue against
 1,853 ms for the LLM, roughly 25{,}000 times less. Treat this ratio only
 as an order of magnitude, since the two were timed on different machines
-with different methods (Section~\ref{sec:limits}). Training a TF-IDF
-model takes less than half a second and the saved model is below
-1.5\,MB; DistilBERT needs about 27\,s to train and takes 268\,MB.
+with different methods (Section~\ref{sec:limits}). In the within setup,
+training a TF-IDF model takes 0.05--0.4\,s and the saved model is
+0.23--1.36\,MB; DistilBERT needs 27\,s to train and takes 268\,MB.
 Fig.~\ref{fig:cost} puts quality and cost on one chart.
 
 \begin{figure}[t]
