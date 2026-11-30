@@ -101,7 +101,7 @@ def main():
     ap.add_argument("--model", default="llama3.1:8b", help="any model pulled into Ollama")
     ap.add_argument("--shots", type=int, default=0, help="examples per label (0 = zero-shot)")
     ap.add_argument("--limit", type=int, help="only the first N test issues per repo (pilot run)")
-    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--workers", type=int, default=4, help="parallel requests (the reported run used 4)")
     ap.add_argument("--dry-run", action="store_true", help="no model calls: show a prompt")
     args = ap.parse_args()
     run = f"llm_{re.sub(r'[^A-Za-z0-9.-]', '-', args.model)}_{args.shots}shot"
