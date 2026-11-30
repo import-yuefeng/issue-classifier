@@ -263,10 +263,13 @@ original project; anyone who reuses our copy of the data should follow
 the terms of the original competition repositories.
 
 \subsection{Pre-processing}
-The same cleaning is used for every model: title and body are joined;
+The same cleaning is used for every trained model (TF-IDF and
+DistilBERT): title and body are joined;
 code blocks become \texttt{codetoken}; links become \texttt{urltoken};
 HTML template comments and markdown symbols are removed; whitespace is
-normalised; text is lowercased. Stop words and numbers are kept.
+normalised; text is lowercased. Stop words and numbers are kept. The
+LLM is not given the cleaned text: it reads the original title and body
+(Section~\ref{sec:llm}).
 
 \subsection{Three test setups}
 We test every model on each of the five repositories in turn and report
@@ -304,6 +307,7 @@ $2\times10^{-5}$, batch 16, max 512 tokens). These values were fixed
 before testing. We run three seeds (42, 43, 44) and report the mean.
 
 \subsection{LLM baseline}
+\label{sec:llm}
 Our LLM is Llama~3.1~8B \cite{llama3}, which we run on our own laptop
 with Ollama, so it costs nothing to call. We use it zero-shot: it gets no
 training issues. Each prompt holds a short definition of the three labels
@@ -806,9 +810,10 @@ would not change much, but results near the 0.05 line (for example
 $p=0.012$ and $p\le0.04$) should be read with care.
 \end{itemize}
 
-\noindent\textbf{Internal validity.} All models share one cleaning
-function, one split and one scoring script, so differences come from the
-models, not the pipeline. A fresh clone reproduced every result file.
+\noindent\textbf{Internal validity.} All trained models share one
+cleaning function, and all models, including the LLM, share one split
+and one scoring script, so differences come from the models, not the
+pipeline. A fresh clone reproduced every result file.
 \textbf{Construct validity.} Macro-F1 fits a balanced, three-class task,
 but real issue streams are not balanced; a deployed system should also
 report per-class recall, especially for bugs. \textbf{External
