@@ -181,10 +181,11 @@ Its predictions do not depend on the setup, so the same 0.677 appears under with
 | **Llama 3.1 8B, zero-shot** | 0.677 | 0.677 | 0.677 | **1,853 ms** (throughput, 4 in parallel) |
 
 Paired bootstrap (`cascade_llm_tests.csv`):
-- **Project seen: the cheap models win clearly.** The LLM is 9.7 points below the SVM and 10.4 below
-  DistilBERT (both p = 0.001) while being ~25,000× slower than the SVM.
+- **Project seen (mixed): the trained models win clearly.** The LLM is 9.7 points below the SVM and 10.4 below
+  DistilBERT (both p = 0.001) while being ~25,000× slower than the SVM. Within one project the SVM still leads
+  by 7.8 points (p = 0.001), but DistilBERT (300 training issues) is 3.2 points below the LLM (p = 0.02).
 - **Unseen project: the LLM is the best single model**, +8.6 points over the SVM (p = 0.001), but only
-  +2.1 over DistilBERT, which is not significant (p = 0.12), at ~200× DistilBERT's cost.
+  +2.1 over DistilBERT, which is not significant (p = 0.12), at 206× DistilBERT's cost (1,853 vs 9.0 ms per issue).
 - The LLM needs no labelled data, so it is the obvious *fallback* for hard issues, not a replacement.
 
 **Three-level cascade LR → DistilBERT → LLM** (`cascade_llm.csv`): each model answers when it is confident,
@@ -199,14 +200,14 @@ sent to the LLM.
 | within | 30% | 22% | 0.761 | +11.7, p = 0.001 | +8.5, p = 0.001 | 416 |
 
 - **Routing beats the LLM using it on fewer than half of the issues**: on unseen projects the cascade
-  matches the LLM with 28% of the LLM calls (≈3.5× less LLM compute) and beats it with 44%.
+  matches the LLM with 28% of the LLM calls (3.6× less LLM compute) and beats it with 44%.
 - With the project seen, sending just 7% of issues to the LLM gives the best score in the whole study (0.801).
 - Within-project, the best single TF-IDF model (SVM word+char, 0.781) is still better than any cascade
   built on plain LR, so there a well-tuned cheap model alone is enough.
 
 ### Few labelled issues from a new project (`models/tfidf_adapt.py`, `results/adaptation/`)
 
-Unseen projects lose 12–21 points, and even 214,875 issues from other projects (`nlbse23/`) only reach
+Unseen projects lose 12.4–20.8 points, and even 214,875 issues from other projects (`nlbse23/`) only reach
 0.649. So how many labelled issues **from the new project itself** close the gap? Start from the unseen
 setup (other 4 repos, 1,200 issues) and add k issues from the new project's own training split
 (its 300 training issues are the pool; test issues are never used). k = 0 reproduces the unseen
@@ -232,7 +233,7 @@ Macro-F1, mean of 5 repos (`summary.csv`):
 - **Active learning roughly halves the labelling effort.** Share of the unseen → mixed gap recovered by LR:
   50 uncertain labels recover 80% (random: 65%), 100 recover 98% (random: 86%).
 - **Other-project data still matters when labels are few**: with only the k new-project issues, LR needs
-  about 50 labels just to get back to the unseen level.
+  50 labels just to get back to the unseen level (0.585 vs 0.573).
 - Practical recipe for a new project: start with the cross-project model, have a maintainer label the
   ~50–100 issues it is least sure about, retrain (seconds with TF-IDF). That reaches the "project seen" level.
 - Caveat: k, the weight and the strategy are compared on the test set; the curves are reported in full
