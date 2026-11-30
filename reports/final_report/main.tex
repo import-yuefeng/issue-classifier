@@ -462,7 +462,7 @@ cost. The unlabelled red point at 829 ms is the 3-level cascade with a
 
 When training data comes from the test project alone (300 issues), the
 word+char SVM is the top model (0.781). DistilBERT does significantly
-worse here ($p<0.001$): 300 examples are not enough to fine-tune it well.
+worse here ($p=0.001$): 300 examples are not enough to fine-tune it well.
 With all five projects in training (mixed), DistilBERT and the best
 TF-IDF model show no significant difference ($p=0.58$).
 
@@ -479,7 +479,7 @@ Every model loses 12--21 points on a project it has not seen
 because they rely on words that are specific to each project.
 DistilBERT loses the least (12.4 points) and is significantly better
 than the best TF-IDF model on unseen projects (+6.6 points,
-$p<0.001$). The LLM is now the best single model (0.677), +8.6 points
+$p=0.001$). The LLM is now the best single model (0.677), +8.6 points
 over the SVM ($p=0.001$), but only +2.1 over DistilBERT, which is not
 significant ($p=0.12$), at about 200$\times$ DistilBERT's cost.
 
