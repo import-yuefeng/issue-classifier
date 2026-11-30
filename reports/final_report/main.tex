@@ -632,32 +632,30 @@ Unseen & 0.116 $\rightarrow$ 0.032 & 0.089 $\rightarrow$ 0.029 \\
 \end{tabular}
 \end{table}
 
-\textbf{Confidence is informative.} Before building a cascade we
-checked that a confident answer is more often right. If DistilBERT
-labels only the 50\% of issues it is most sure about, its accuracy on
-unseen projects rises from 0.668 to 0.775 (LR: 0.595 $\rightarrow$
-0.696). In the mixed setup, the same 50\% gives 0.898 (DistilBERT) and
-0.892 (LR).
+\textbf{Is a confident answer more often right?} We checked this before
+building the cascade. If DistilBERT labels only the half of the issues
+it is most sure about, its accuracy on unseen projects goes up from
+0.668 to 0.775 (LR: 0.595 to 0.696). With the project seen (mixed),
+the same half gives 0.898 for DistilBERT and 0.892 for LR. So the
+confidence is useful.
 
-\textbf{Two-level cascade.} With thresholds chosen on the other
+\textbf{Two-level cascade.} With the cut-offs chosen on the other
 projects, LR $\rightarrow$ DistilBERT reaches 0.793 in the mixed setup.
-This is significantly better than DistilBERT alone (0.780, $p=0.008$),
-and it costs less than half, because only 44\% of issues go to
-DistilBERT (4.1 vs.\ 9.1\,ms per issue). On unseen projects it ties with
-DistilBERT (0.653 vs.\ 0.656, $p=0.32$), again at lower cost. To check
-that this is not luck, we also chose the threshold on the test set:
-that would raise the score by only 0.2--1.0 points (0.2 mixed, 0.7
-unseen, 1.0 within), so the result is not a test-set artefact.
+This beats DistilBERT alone (0.780, $p=0.008$) and costs less than half
+as much, because only 44\% of issues go to DistilBERT (4.1 vs.\
+9.1\,ms per issue). On unseen projects it scores the same as DistilBERT
+(0.653 vs.\ 0.656, $p=0.32$), again for less. As a check, we also tried
+choosing the cut-off on the test set. That only adds 0.2--1.0 points
+(0.2 mixed, 0.7 unseen, 1.0 within), so our result is not a lucky pick.
 
 \textbf{Three-level cascade.} Table~\ref{tab:cascade} shows the full
-cascade under each LLM budget. With the project seen, sending just 7\%
-of issues to the LLM gives 0.801, the best score in the whole study. On
-unseen projects, the cascade \emph{matches} the LLM with only 28\% of
-the LLM calls (3.6$\times$ less LLM compute) and \emph{beats} it with
-44\% (0.700 vs.\ 0.677, $p=0.012$). Within one project the cascade
-(0.761) does not beat the word + char SVM alone (0.781): there the
-cheap model is already sure about most issues, so passing issues on
-helps less.
+cascade for each LLM budget. With the project seen, sending only 7\% of
+issues to the LLM gives 0.801, the best score in our study. On unseen
+projects, the cascade \emph{matches} the LLM while using only 28\% of
+the LLM calls (3.6 times less LLM work), and \emph{beats} it with 44\%
+(0.700 vs.\ 0.677, $p=0.012$). Within one project the cascade (0.761) does
+not beat the word + char SVM on its own (0.781). There the cheap model
+is already sure about most issues, so passing issues on helps less.
 
 \begin{table}[t]
 \centering
