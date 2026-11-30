@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Re-runs everything, from nlbse24/:  ./reproduce.sh (~1.5 h)  |  ./reproduce.sh --fast (~5 min)
+# Re-runs everything, from nlbse24/:  ./reproduce.sh (~1.5 h)  |  ./reproduce.sh --fast (~15 min)
 set -euo pipefail
 cd "$(dirname "$0")"
 
