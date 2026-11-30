@@ -272,8 +272,8 @@ DistilBERT): title and body are joined;
 code blocks become \texttt{codetoken}; links become \texttt{urltoken};
 HTML template comments and markdown symbols are removed; whitespace is
 normalised; text is lowercased. Stop words and numbers are kept. The
-LLM is not given the cleaned text: it reads the original title and body
-(Section~\ref{sec:llm}).
+LLM is not given the cleaned text: it reads the original title and body,
+with only template comments removed (Section~\ref{sec:llm}).
 
 \textbf{Data augmentation.} To make the training data less tied to each
 project's template and name, every training issue also gets two extra
@@ -326,7 +326,7 @@ before testing. We run three seeds (42, 43, 44) and report the mean.
 Our LLM is Llama~3.1~8B \cite{llama3}, which we run on our own laptop
 with Ollama, so it costs nothing to call. We use it zero-shot: it gets no
 training issues. Each prompt holds a short definition of the three labels
-and the issue text; very long bodies are trimmed to their first 4,000
+and the issue text (title and body, with template comments removed); very long bodies are trimmed to their first 4,000
 characters. To make the answers repeatable we set the temperature to 0,
 fix the random seed, and only accept a reply that fits a JSON schema with
 one of the three labels. Since nothing is trained, the LLM gives the same
@@ -825,7 +825,7 @@ hand-picked result.
 are inconsistent; the shared errors include a few such cases.
 \item \emph{Timing.} We timed TF-IDF and DistilBERT on an Apple M3 Max,
 one issue after another, but timed the LLM on an Apple M5 as throughput
-with four requests at once. The speed ratios are therefore only rough
+with four requests at once (\texttt{--workers 4}). The speed ratios are therefore only rough
 orders of magnitude.
 \item \emph{Many tests.} We report many paired tests and did not correct
 for multiple comparisons (for example with Holm's method
