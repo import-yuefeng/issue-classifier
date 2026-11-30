@@ -368,7 +368,8 @@ project's own \emph{training} split ($k\in\{10,\dots,300\}$; test issues
 are never used), weighted 5$\times$. Issues are chosen either at random
 (10 seeds) or by \emph{uncertainty sampling}: retrain, then label the 10
 issues the model is least sure about, and repeat. $k=0$ reproduces the
-unseen setup and $k=300$ reproduces the mixed setup.
+unseen setup. Without the extra weight, $k=300$ reproduces the mixed
+setup (0.761 for LR); with the 5$\times$ weight it reaches 0.781.
 
 \subsection{Evaluation protocol}
 We rank models by macro-F1, the plain average of the F1 scores of the
