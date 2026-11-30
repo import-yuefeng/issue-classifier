@@ -47,8 +47,9 @@ training. We compare cheap models (TF-IDF with Logistic Regression,
 Linear SVM and Random Forest), a fine-tuned DistilBERT and an LLM
 (Llama~3.1~8B, run on our own laptop) on the NLBSE'24 dataset, on known
 and on \emph{unseen} projects. We find four things. (1) On known
-projects, the cheap models beat the LLM by about 10 macro-F1 points and
-are about 25{,}000$\times$ faster. (2) On an unseen project, every model
+projects, the best cheap model (Linear SVM) beats the LLM by 7.8
+(within) to 9.7 (mixed) macro-F1 points and is about 25{,}000$\times$
+faster. (2) On an unseen project, every model
 drops by 12--21 points, and even 214{,}875 extra issues from other
 projects do not fix this (0.649). (3) Our main idea, a \emph{cascade},
 solves most of the cost problem: a cheap model labels the issues it is
@@ -886,8 +887,9 @@ should be checked before deployment.
 \toprule
 RQ & Answer \\
 \midrule
-RQ1 & With the project seen, TF-IDF matches DistilBERT and beats a
-zero-shot LLM by about 10 points at about 25{,}000$\times$ lower cost. \\
+RQ1 & With the project seen (mixed), TF-IDF matches DistilBERT and the
+SVM beats a zero-shot LLM by 9.7 points at about 25{,}000$\times$ lower
+cost. \\
 RQ2 & All models lose 12--21 points on a new project. 214k issues from
 other projects only reach 0.649; the gap is about the project, not data
 size. \\
