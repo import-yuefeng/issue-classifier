@@ -412,10 +412,12 @@ $^{b}$7\%; $^{c}$44\%. Thresholds chosen leave-one-repo-out.}
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:main} lists the main scores. If a model has already seen
-the project, the cheap models are clearly ahead of the LLM: the SVM
-scores 9.7 points higher and DistilBERT 10.4 points higher (both
-$p=0.001$). At the same time the SVM needs 0.07 ms per issue against
+Table~\ref{tab:main} lists the main scores. In the mixed setup, where
+the models have seen the project, the trained models are clearly ahead
+of the LLM: the SVM scores 9.7 points higher and DistilBERT 10.4 points
+higher (both $p=0.001$). Within a single project the SVM is still 7.8
+points ahead ($p=0.001$), but DistilBERT, trained on only 300 issues, is
+3.2 points \emph{below} the LLM ($p=0.02$). At the same time the SVM needs 0.07 ms per issue against
 1,853 ms for the LLM, roughly 25{,}000 times less. Treat this ratio only
 as an order of magnitude, since the two were timed on different machines
 with different methods (Section~\ref{sec:limits}). Training a TF-IDF
