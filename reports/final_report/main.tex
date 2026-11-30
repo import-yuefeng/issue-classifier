@@ -490,8 +490,9 @@ and \texttt{react} (0.816 $\rightarrow$ 0.635).
 \textbf{Does more data from other projects help?} Table~\ref{tab:nlbse23}
 shows the NLBSE'23 learning curve. At the same size (1.2k), training on
 many projects instead of four gives no significant gain
-($p=0.16$--$0.82$). More data does help: at 20k--50k every model gains
-3.5--6.8 points over the unseen setup ($p\le0.04$). But the curve
+($p=0.16$--$0.82$). More data does help: at 50k every model gains
+3.5--6.8 points over the unseen setup ($p\le0.01$); at 20k the gains are
+3.0--5.4 points ($p\le0.042$). But the curve
 flattens. Quadrupling the data from 50k to 214k adds only 2--3 points to
 the linear models, and even then they stay about 12.5 points below the
 mixed setup, where they had seen just 300 issues from the test project.
@@ -811,7 +812,7 @@ machine using a single method.
 for multiple comparisons (for example with Holm's method
 \cite{holm1979}). Most key results have $p\le0.001$, which a correction
 would not change much, but results near the 0.05 line (for example
-$p=0.012$ and $p\le0.04$) should be read with care.
+$p=0.012$ and $p=0.042$) should be read with care.
 \end{itemize}
 
 \noindent\textbf{Internal validity.} All trained models share one
