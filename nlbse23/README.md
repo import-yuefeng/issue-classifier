@@ -4,7 +4,7 @@
 model has never seen (RQ2)?
 
 The NLBSE'24 unseen setup trains on only 4 projects. Here we train on a balanced subset of up to
-50,000 issues from the NLBSE'23 dataset (1.3 million issues from many repositories) and test on the same NLBSE'24 test set
+50,000 issues from the NLBSE'23 dataset (1,275,881 issues from many repositories) and test on the same NLBSE'24 test set
 as the main study, so scores are directly comparable.
 
 ## Data
@@ -68,7 +68,7 @@ template dropout, project masking, random word deletion and swap; see `nlbse24/R
 | 50k | 100,000 | 93 → 82 |
 
 Labels stay balanced. Only 0.2% of copies contain a masked project name, since the NLBSE'24 projects
-were already filtered out of the subset. The NLBSE'24 test set is never augmented. The models have
+were already filtered out of the subset. The NLBSE'24 test set is never augmented.
 
 ## Results (macro-F1 on the NLBSE'24 test set, averaged over the 5 repos)
 
@@ -84,8 +84,8 @@ DistilBERT seed spread is small (std 0.017 at 1.2k, 0.004 at 5k–50k).
 - **Same size, more projects: no significant gain.** At 1,200 issues, NLBSE'23 is +0.2 to +2.2 points
   over NLBSE'24 unseen, but none of the differences is significant (p = 0.16 to 0.82; DistilBERT
   +1.2 points, p = 0.30).
-- **More data helps significantly**: at 20k–50k issues every model gains 3.5–6.8 points over the NLBSE'24
-  unseen setup (p ≤ 0.04). DistilBERT already gains 4.0 points at 5k and peaks at 0.710 with 20k
+- **More data helps significantly**: at 50k issues every model gains 3.5–6.8 points over the NLBSE'24
+  unseen setup (p ≤ 0.01); at 20k the gains are 3.0–5.4 points (p ≤ 0.042). DistilBERT already gains 4.0 points at 5k and peaks at 0.710 with 20k
   (+5.4, p = 0.001). Linear models and DistilBERT flatten out after 20k; Random Forest is still improving at 50k.
 - **Still far from having seen the project**: even 50k issues from other projects stay 14–15 points below
   the NLBSE'24 mixed setup for TF-IDF, and 7–8 points below for DistilBERT, where the model has seen
@@ -105,8 +105,8 @@ number of questions). Each run is compared with the same model at 50k by a paire
 | Linear SVM | 0.625 | 0.647 | 0.648 | +2.2 points (+0.4 to +3.9), p = 0.012 | 20 s | 60 MB |
 
 - **More data still helps, but with strongly diminishing returns**: quadrupling the data (50k → 214k) adds
-  about 2–3 points, and almost all of that gain comes from 50k → 100k.
-- Even at 214k, TF-IDF stays about 12.5 points below the NLBSE'24 mixed setup (0.761–0.774), where the model
+  2.7 (LR) and 2.2 (SVM) points, and almost all of that gain comes from 50k → 100k.
+- Even at 214k, TF-IDF stays 11.2 (LR) and 12.6 (SVM) points below the NLBSE'24 mixed setup (0.761–0.774), where the model
   has seen 300 issues *from the test project*. A few hundred in-project issues are worth more than
   ~200,000 issues from other projects (see `nlbse24/` few-label adaptation for how few are needed).
 - DistilBERT at 50k (0.705) is still above TF-IDF at 214k (0.649).
