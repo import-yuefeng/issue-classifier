@@ -390,8 +390,8 @@ fixed and written to a log.
 
 \begin{table*}[t]
 \centering
-\caption{Macro-F1 (mean of 5 repositories) and cost. Bold = best in
-column. DistilBERT is the mean of 3 seeds. The LLM is not trained, so
+\caption{Macro-F1 (mean of 5 repositories) and cost. Bold = best
+macro-F1 in each setup and smallest drop among the trained models. DistilBERT is the mean of 3 seeds. The LLM is not trained, so
 its score is the same in every setup. Cost is measured in the
 within-project setup.}
 \label{tab:main}
@@ -399,12 +399,12 @@ within-project setup.}
 \toprule
 Model & Within & Mixed (seen) & Unseen & Drop (mixed$-$unseen) & ms / issue & Size \\
 \midrule
-TF-IDF + Logistic Regression   & 0.740 & 0.761 & 0.573 & 0.188 & $<1$ & $<1.5$ MB \\
-TF-IDF + Linear SVM            & 0.755 & 0.774 & 0.590 & 0.184 & 0.07 & $<1.5$ MB \\
-TF-IDF + Linear SVM (word+char)& \textbf{0.781} & 0.775 & 0.567 & 0.208 & $<1$ & -- \\
-TF-IDF + Random Forest         & 0.698 & 0.711 & 0.517 & 0.194 & $<1$ & -- \\
+TF-IDF + Logistic Regression   & 0.740 & 0.761 & 0.573 & 0.188 & 0.07 & 0.23 MB \\
+TF-IDF + Linear SVM            & 0.755 & 0.774 & 0.590 & 0.184 & 0.07 & 0.23 MB \\
+TF-IDF + Linear SVM (word+char)& \textbf{0.781} & 0.775 & 0.567 & 0.208 & 0.68 & 1.31 MB \\
+TF-IDF + Random Forest         & 0.698 & 0.711 & 0.517 & 0.194 & 0.10 & 1.36 MB \\
 DistilBERT                     & 0.644 & 0.780 & 0.656 & \textbf{0.124} & 8.9 & 268 MB \\
-Llama 3.1 8B, zero-shot        & 0.677 & 0.677 & \textbf{0.677} & 0 & 1,853 & local \\
+Llama 3.1 8B, zero-shot        & 0.677 & 0.677 & 0.677 & 0 & 1,853 & 4.9 GB \\
 \midrule
 Cascade LR$\rightarrow$DB$\rightarrow$LLM (ours) & 0.761$^{a}$ & \textbf{0.801}$^{b}$ & \textbf{0.700}$^{c}$ & -- & 131--829 & -- \\
 \bottomrule
@@ -421,9 +421,9 @@ points ahead ($p=0.001$), but DistilBERT, trained on only 300 issues, is
 3.2 points \emph{below} the LLM ($p=0.02$). At the same time the SVM needs 0.07 ms per issue against
 1,853 ms for the LLM, roughly 25{,}000 times less. Treat this ratio only
 as an order of magnitude, since the two were timed on different machines
-with different methods (Section~\ref{sec:limits}). Training a TF-IDF
-model takes less than half a second and the saved model is below
-1.5\,MB; DistilBERT needs about 27\,s to train and takes 268\,MB.
+with different methods (Section~\ref{sec:limits}). In the within setup,
+training a TF-IDF model takes 0.05--0.4\,s and the saved model is
+0.23--1.36\,MB; DistilBERT needs 27\,s to train and takes 268\,MB.
 Fig.~\ref{fig:cost} puts quality and cost on one chart.
 
 \begin{figure}[t]
@@ -439,10 +439,10 @@ Fig.~\ref{fig:cost} puts quality and cost on one chart.
   nodes near coords, point meta=explicit symbolic,
   every node near coord/.append style={font=\tiny}]
 \addplot[only marks, mark=*, blue, every node near coord/.append style={anchor=south}]
-  coordinates {(0.07,0.774)[SVM] (9.2,0.780)[DB] (131,0.801)[3-level]};
+  coordinates {(0.07,0.774)[SVM] (9.1,0.780)[DB] (131,0.801)[3-level]};
 \addlegendentry{Project seen (mixed)}
 \addplot[only marks, mark=square*, red!70!black, every node near coord/.append style={anchor=north}]
-  coordinates {(0.07,0.590)[SVM] (9.1,0.656)[DB] (525,0.688)[3-level 30\%] (829,0.700)[]};
+  coordinates {(0.07,0.590)[SVM] (9.0,0.656)[DB] (525,0.688)[3-level 30\%] (829,0.700)[]};
 \addlegendentry{Unseen project}
 \addplot[only marks, mark=triangle*, mark size=3pt, black, every node near coord/.append style={anchor=west}]
   coordinates {(1853,0.677)[LLM]};
@@ -462,7 +462,7 @@ cost. The unlabelled red point at 829 ms is the 3-level cascade with a
 
 When training data comes from the test project alone (300 issues), the
 word+char SVM is the top model (0.781). DistilBERT does significantly
-worse here ($p<0.001$): 300 examples are not enough to fine-tune it well.
+worse here ($p=0.001$): 300 examples are not enough to fine-tune it well.
 With all five projects in training (mixed), DistilBERT and the best
 TF-IDF model show no significant difference ($p=0.58$).
 
@@ -479,11 +479,12 @@ Every model loses 12--21 points on a project it has not seen
 because they rely on words that are specific to each project.
 DistilBERT loses the least (12.4 points) and is significantly better
 than the best TF-IDF model on unseen projects (+6.6 points,
-$p<0.001$). The LLM is now the best single model (0.677), +8.6 points
+$p=0.001$). The LLM is now the best single model (0.677), +8.6 points
 over the SVM ($p=0.001$), but only +2.1 over DistilBERT, which is not
 significant ($p=0.12$), at about 200$\times$ DistilBERT's cost.
 
-The largest drops for the SVM are on \texttt{tensorflow}
+From within-project to unseen, the largest drops for the SVM are on
+\texttt{tensorflow}
 (0.841 $\rightarrow$ 0.565), \texttt{vscode} (0.707 $\rightarrow$ 0.482)
 and \texttt{react} (0.816 $\rightarrow$ 0.635).
 
@@ -493,9 +494,9 @@ many projects instead of four gives no significant gain
 ($p=0.16$--$0.82$). More data does help: at 50k every model gains
 3.5--6.8 points over the unseen setup ($p\le0.01$); at 20k the gains are
 3.0--5.4 points ($p\le0.042$). But the curve
-flattens. Quadrupling the data from 50k to 214k adds only 2--3 points to
-the linear models, and even then they stay about 12.5 points below the
-mixed setup, where they had seen just 300 issues from the test project.
+flattens. Quadrupling the data from 50k to 214k adds only 2.7 (LR) and
+2.2 (SVM) points, and even then they stay 11.2 (LR) and 12.6 (SVM)
+points below the mixed setup, where they had seen just 300 issues from the test project.
 
 \begin{table}[t]
 \centering
@@ -579,10 +580,10 @@ coverage gives 0.898 (DistilBERT) and 0.892 (LR).
 \textbf{Two-level cascade.} With honest thresholds, LR $\rightarrow$
 DistilBERT reaches 0.793 in the mixed setup, significantly better than
 DistilBERT alone (0.780, $p=0.008$), while sending only 44\% of issues
-to DistilBERT (4.1 vs.\ 9.2 ms per issue). On unseen projects it ties
+to DistilBERT (4.1 vs.\ 9.1 ms per issue). On unseen projects it ties
 with DistilBERT (0.653 vs.\ 0.656, $p=0.32$) at lower cost. Choosing
 the threshold on the test set would overstate the cascade by only
-0.3--1.0 points, so the result is not a test-set artefact.
+0.2--1.0 points (0.2 mixed, 0.7 unseen, 1.0 within), so the result is not a test-set artefact.
 
 \textbf{Three-level cascade.} Table~\ref{tab:cascade} shows the full
 cascade under an LLM budget. With the project seen, sending just 7\% of
