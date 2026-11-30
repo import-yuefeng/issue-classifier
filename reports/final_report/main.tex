@@ -325,26 +325,26 @@ Unseen & the other 4 repositories & 1,200 \\
 \section{Models and Methods}
 
 \subsection{Lightweight baselines}
-TF-IDF turns each issue into weighted counts of single words and word
-pairs, where a word that is rare across issues counts more and a word
-seen in only one issue is dropped (\texttt{make\_vectorizer()} in
-\texttt{nlbse24/src/common.py}). On top of these counts we train three
-classic classifiers from scikit-learn \cite{sklearn}: Logistic
-Regression (LR), Linear SVM and Random Forest (RF). We also test an SVM
-that adds character 2--5-grams to the words, because character pieces
-help with words the model has not seen before. All models use seed 42.
-We chose these because they are cheap: in the within setup they train
-in 0.05--0.4\,s.
+TF-IDF turns each issue into numbers by counting its words and word
+pairs. Words that are rare across issues count more, and words that
+appear in only one issue are ignored (\texttt{make\_vectorizer()} in
+\texttt{nlbse24/src/common.py}). We then train three simple classifiers
+on these numbers, using scikit-learn \cite{sklearn}: Logistic Regression
+(LR), Linear SVM and Random Forest (RF). We also try an SVM that looks
+at short pieces of 2 to 5 characters as well as whole words, which helps
+with words it has not seen before. All models use seed 42. We picked
+these models because they are cheap: they train in 0.05--0.4\,s in the
+within setup.
 
 \subsection{Strong modern model}
-DistilBERT \cite{sanh2019} is a smaller version of BERT, so it can be
-fine-tuned on a laptop. We fine-tune it on the cleaned title and body
-(\texttt{nlbse24/models/transformer.py}) for 3 epochs, with learning
-rate $2\times10^{-5}$, batch size 16 and at most 512 tokens; 89\% of
-issues fit in 512 tokens and longer ones are cut. We fixed these values
-before the first run and did not tune them on the test set. A
-transformer's score changes a little with the random seed, so we run
-three seeds (42, 43, 44) and report the mean.
+DistilBERT \cite{sanh2019} is a smaller and faster version of BERT, so
+we could fine-tune it on a laptop (\texttt{nlbse24/models/transformer.py}).
+It reads the cleaned title and body, up to 512 tokens; 89\% of issues
+fit, and longer ones are cut. We train it for 3 epochs, with learning
+rate $2\times10^{-5}$ and batch size 16. These values were fixed before
+the first run, not tuned on the test set. The result changes a little
+with the random seed, so we train it three times (seeds 42, 43 and 44)
+and report the average.
 
 \subsection{LLM baseline}
 \label{sec:llm}
