@@ -952,6 +952,9 @@ are inconsistent; the shared errors include a few such cases.
 one issue after another, but timed the LLM on an Apple M5 as throughput
 with four requests at once (\texttt{--workers 4}). The speed ratios are therefore only rough
 orders of magnitude.
+\item \emph{Project split only.} We test on new projects, but not on a
+time-based split (training on older issues and testing on newer ones),
+so we do not know how much the scores change over time.
 \item \emph{Many tests.} We report many paired tests and did not correct
 for multiple comparisons (for example with Holm's method
 \cite{holm1979}). Most key results have $p\le0.001$, which a correction
