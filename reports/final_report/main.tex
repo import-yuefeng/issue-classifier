@@ -133,11 +133,11 @@ Fig.~\ref{fig:pipeline} shows the whole idea in one picture.
 \toprule
 Term & Meaning \\
 \midrule
-TF-IDF & Turns text into number by term frequency–inverse document frequency algorithm; rare words count more. \\
+TF-IDF & Term frequency - inverse document frequency: turns text into numbers by counting words; rare words count more. \\
 LR / SVM / RF & Classic classifiers (Logistic Regression, Linear SVM, Random Forest) used on top of TF-IDF. \\
 DistilBERT & A small pre-trained transformer model. We fine-tune it on our issues. \\
 LLM, zero-shot & Large language models used with only prompts, with no training or fine-tuning on our data. \\
-Seen / Unseen project & Seen: Some training issues came from the test project. Unseen: it was not. \\
+Seen / Unseen project & Seen: some training issues came from the test project. Unseen: none did. \\
 Macro-F1 & F1 score (balance of precision and recall) averaged over the three labels. 1.0 is perfect. \\
 Confidence & The model's probability for the label it chose. \\
 Calibration & Fixing confidence so that 80\% confidence really means about 80\% correct. \\
