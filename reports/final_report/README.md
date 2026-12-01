@@ -1,6 +1,6 @@
 # Final report (IEEE conference format)
 
-`main.tex` is the full report: IEEEtran, with the references written inside the file (`thebibliography`), so there are no other files to keep in sync. The PDF is not committed, because the repo ignores `*.pdf`; build it yourself (see below).
+`main.tex` is the full report: IEEEtran, with the references written inside the file (`thebibliography`), so there are no other files to keep in sync. The built PDF is committed as `../final_report.pdf`; rebuild it and commit it again whenever `main.tex` changes.
 
 ## Who owns which section
 
