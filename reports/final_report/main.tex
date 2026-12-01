@@ -676,6 +676,56 @@ Within (30\%) & 22\% & 0.761 & +11.7$^{*}$ & +8.5$^{*}$  & 416 \\
 \end{tabular}
 \end{table}
 
+\subsection{Ablation: what each part adds}
+To check that every part of our method matters, we removed one part at
+a time and kept everything else the same (Table~\ref{tab:ablation}).
+\begin{itemize}
+\item \emph{Without DistilBERT in the middle} (LR $\rightarrow$ LLM,
+same LLM budget), the cascade loses 3.5 points in both setups (0.801 to
+0.766 mixed, 0.700 to 0.665 unseen). So the middle step is needed.
+\item \emph{Without the LLM} (LR $\rightarrow$ DistilBERT), it loses 0.8
+points with the project seen but 4.7 points on unseen projects. So the
+LLM matters most on new projects, where the other models are unsure.
+\item \emph{Without calibration}, the 2-level cascade drops from 0.793
+to 0.776 with the project seen; on unseen projects it makes no
+difference (0.654 vs.\ 0.653).
+\item \emph{Removing title tags} such as \lq\lq{}[DevTools Bug]''
+changes LR and the SVM by at most 0.5 points (Random Forest unseen: 0.517
+to 0.492), so the models do not depend on these tags.
+\item \emph{Adding character n-grams} helps within one project (0.755 to
+0.781) but hurts on unseen projects (0.590 to 0.567).
+\item \emph{In RQ4}, both choices help: with 50 labels, the 5$\times$
+weight gives 0.722 against 0.705 without it, and picking the least-sure
+issues gives 0.722 against 0.694 for random picks.
+\end{itemize}
+These ablations come from single comparisons without their own
+significance tests, so small differences (under 1 point) should be read
+with care.
+
+\begin{table}[t]
+\centering
+\caption{Ablations (macro-F1). Each row removes or changes one part.
+LLM budget: 10\% (mixed) and 50\% (unseen).}
+\label{tab:ablation}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Variant & Mixed & Unseen \\
+\midrule
+3-level cascade (full method) & \textbf{0.801} & \textbf{0.700} \\
+\quad without DistilBERT (LR $\rightarrow$ LLM) & 0.766 & 0.665 \\
+\quad without the LLM (LR $\rightarrow$ DistilBERT) & 0.793 & 0.653 \\
+\midrule
+LR $\rightarrow$ DistilBERT, calibrated & 0.793 & 0.653 \\
+\quad without calibration (raw LR confidence) & 0.776 & 0.654 \\
+\midrule
+TF-IDF + Linear SVM & 0.774 & 0.590 \\
+\quad title tags removed & 0.771 & 0.585 \\
+\quad with character n-grams added & 0.775 & 0.567 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{RQ4: Few labels from a new project}
 \label{sec:rq4}
 
