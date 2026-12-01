@@ -965,8 +965,7 @@ $p=0.012$ and $p=0.042$) should be read with care.
 \noindent\textbf{Internal validity.} All trained models share one
 cleaning function, and all models, including the LLM, share one split
 and one scoring script, so differences come from the models, not the
-pipeline. A fresh clone reproduced the TF-IDF and DistilBERT result
-files.
+pipeline.
 \textbf{Construct validity.} Macro-F1 fits a balanced, three-class task,
 but real issue streams are not balanced; a deployed system should also
 report per-class recall, especially for bugs. \textbf{External
