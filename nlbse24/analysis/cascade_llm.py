@@ -1,9 +1,3 @@
-# Three-level cascade LR -> DistilBERT -> LLM (and LR -> LLM): each model answers if confident,
-# otherwise passes the issue on. Thresholds are chosen leave-one-repo-out under a cap on the share
-# of issues sent to the LLM. Also paired bootstrap tests vs DistilBERT and the LLM alone.
-#
-#   python -m analysis.cascade_llm              # every results/predictions/llm_*.csv
-#   python -m analysis.cascade_llm --llm FILE   # one LLM prediction file
 import argparse
 import glob
 import os
@@ -15,9 +9,9 @@ from sklearn.metrics import f1_score
 from analysis.routing_cv import calibrate_loro, load, paired_bootstrap
 from src.common import PRED_DIR, SCORES_DIR, SETUPS, STATS_DIR
 
-GRID = np.round(np.arange(0.0, 1.0001, 0.05), 2)      # t = 0: never escalate past this level
+GRID = np.round(np.arange(0.0, 1.0001, 0.05), 2)
 BUDGETS = [0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0]
-TEST_BUDGETS = [0.1, 0.3, 0.5]          # three-level cascade budgets that get a significance test
+TEST_BUDGETS = [0.1, 0.3, 0.5]
 
 
 def per_repo(df, col="pred"):
@@ -38,7 +32,6 @@ def run(llm_file):
         lr = calibrate_loro(lr_all[lr_all.setup == setup].reset_index(drop=True))
         L = llm[llm.setup == setup].reset_index(drop=True)
         assert (L.label.values == lr.label.values).all(), f"{llm_name}: rows are not aligned with the other models"
-        # cost per issue: throughput if measured, else latency
         llm_ms = (pd.read_csv(llm_scores).predict_ms_per_issue.mean() if os.path.exists(llm_scores)
                   else L.latency_ms.mean())
         llm_usd = L.usd.mean()
@@ -49,7 +42,6 @@ def run(llm_file):
             bert = calibrate_loro(b.reset_index(drop=True))
             assert (bert.label.values == lr.label.values).all()
             bert_frames.append(bert)
-            # every (t1, t2): per-repo F1 and share sent on
             table = {}
             for t1 in GRID:
                 to_bert = (lr.conf_cal < t1).to_numpy()
@@ -59,7 +51,6 @@ def run(llm_file):
                     d = lr[["repo", "label"]].assign(pred=pred, b=to_bert, l=to_llm)
                     table[(t1, t2)] = {r: (f1_score(g.label, g.pred, average="macro"), g.b.mean(), g.l.mean())
                                        for r, g in d.groupby("repo")}
-            # two-level LR -> LLM (t2 = 1.01 skips DistilBERT)
             for t1 in GRID:
                 to_llm = (lr.conf_cal < t1).to_numpy()
                 d = lr[["repo", "label"]].assign(pred=np.where(to_llm, L.pred, lr.pred), l=to_llm)
@@ -91,7 +82,6 @@ def run(llm_file):
                     rows.append({"llm": llm_name, "setup": setup, "seed": seed, "cascade": cascade,
                                  "llm_budget": budget, "macro_f1": np.mean(f1s),
                                  "share_to_distilbert": np.mean(bshare), "share_to_llm": np.mean(lshare)})
-        # significance tests
         svm = svm_all[svm_all.setup == setup].reset_index(drop=True)
         comparisons = [("LLM alone", [L], "DistilBERT alone", bert_frames),
                        ("LLM alone", [L], "Linear SVM alone", [svm])]
@@ -102,7 +92,6 @@ def run(llm_file):
             d, lo, hi, p = paired_bootstrap(a, b_frames, rng)
             tests.append({"llm": llm_name, "setup": setup, "model_a": a_name, "model_b": b_name,
                           "diff": d, "ci_low": lo, "ci_high": hi, "p_value": p})
-        # reference points
         for name, f1 in [("LR alone", np.mean(list(per_repo(lr).values()))),
                          ("DistilBERT alone", np.mean([np.mean(list(per_repo(b).values()))
                                                        for _, b in bert_all[bert_all.setup == setup].groupby("seed")])),
@@ -112,7 +101,7 @@ def run(llm_file):
                          "share_to_llm": float(name == "LLM alone")})
         for r in rows:
             if r["setup"] == setup and r["llm"] == llm_name:
-                lr_runs = r["cascade"] not in ("DistilBERT alone", "LLM alone")    # LR always runs first in a cascade
+                lr_runs = r["cascade"] not in ("DistilBERT alone", "LLM alone")
                 local = cost["tfidf_logistic_regression"][setup] if lr_runs else 0
                 r["ms_per_issue"] = (local + r["share_to_distilbert"] * cost["transformer_distilbert"][setup]
                                      + r["share_to_llm"] * llm_ms)

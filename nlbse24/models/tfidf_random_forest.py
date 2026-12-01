@@ -1,5 +1,3 @@
-
-# Snehal - TF-IDF + Random Forest
 from sklearn.ensemble import RandomForestClassifier
 from src.common import run_experiments, SEED
 

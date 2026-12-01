@@ -1,4 +1,3 @@
-"""Shared loading, cleaning, TF-IDF settings and metrics, identical for every model."""
 import os
 import pickle
 import re
@@ -10,15 +9,14 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.pipeline import FeatureUnion
 
-DATA_DIR = "data/"          # folder with issues_train.csv and issues_test.csv
+DATA_DIR = "data/"
 RESULTS_DIR = "results/"
-SCORES_DIR = os.path.join(RESULTS_DIR, "scores")            # one row per experiment
-PRED_DIR = os.path.join(RESULTS_DIR, "predictions")         # one row per test issue
-STATS_DIR = os.path.join(RESULTS_DIR, "stats")              # confidence intervals, tests
+SCORES_DIR = os.path.join(RESULTS_DIR, "scores")
+PRED_DIR = os.path.join(RESULTS_DIR, "predictions")
+STATS_DIR = os.path.join(RESULTS_DIR, "stats")
 ABLATION_DIR = os.path.join(RESULTS_DIR, "ablations", "strip_tags")
 SEED = 42
 
-# within: test repo only (300) | mixed: all 5 repos (1,500) | unseen: other 4 repos (1,200)
 SETUPS = ("within", "mixed", "unseen")
 
 
@@ -30,12 +28,10 @@ def train_split(train, setup, repo):
     return train[train.repo != repo]
 
 
-# ---------- 1. Load ----------
 def load_data(strip_tags=False):
     train = pd.read_csv(os.path.join(DATA_DIR, "issues_train.csv"))
     test = pd.read_csv(os.path.join(DATA_DIR, "issues_test.csv"))
 
-    # drop the 3 test issues that are also in train (leakage)
     in_train = set(zip(train.title, train.body))
     test = test[[(t, b) not in in_train for t, b in zip(test.title, test.body)]].reset_index(drop=True)
 
@@ -44,25 +40,22 @@ def load_data(strip_tags=False):
     return train, test
 
 
-# ---------- 2. Clean ----------
 def clean(title, body, strip_tags=False):
-    if strip_tags:                                               # ablation: "[DevTools Bug] ..." -> "..."
+    if strip_tags:
         title = re.sub(r"^\s*\[[^\]]*\]\s*", "", title)
     text = f"{title} {body}"
-    text = re.sub(r"```.*?```", " codetoken ", text, flags=re.S) # code blocks
-    text = re.sub(r"https?://\S+", " urltoken ", text)           # links
-    text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)          # template comments
-    text = re.sub(r"[#*>`]", " ", text)                          # markdown symbols
+    text = re.sub(r"```.*?```", " codetoken ", text, flags=re.S)
+    text = re.sub(r"https?://\S+", " urltoken ", text)
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    text = re.sub(r"[#*>`]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text.lower()
 
 
-# ---------- 3. Train + evaluate one split ----------
 def make_vectorizer(char=False):
     word = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)
     if not char:
         return word
-    # char n-grams help with unfamiliar words
     chars = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=2, sublinear_tf=True)
     return FeatureUnion([("word", word), ("char", chars)])
 
@@ -83,7 +76,6 @@ def run_once(make_clf, tr, te, char=False):
 
     size_mb = len(pickle.dumps((vec, clf))) / 1e6
 
-    # per-issue predictions (+ probabilities) for CIs and RQ3
     preds = pd.DataFrame({"repo": te.repo.values, "label": te.label.values, "pred": pred})
     if hasattr(clf, "predict_proba"):
         for l, p in zip(clf.classes_, clf.predict_proba(X_te).T):
@@ -99,9 +91,7 @@ def run_once(make_clf, tr, te, char=False):
     return res, preds
 
 
-# ---------- 4. All experiments ----------
 def run_experiments(model_name, make_clf):
-    # --strip-tags: title-tag ablation (separate folder); --char: add char n-grams
     strip_tags = "--strip-tags" in sys.argv
     char = "--char" in sys.argv
     scores_dir, pred_dir = ((os.path.join(ABLATION_DIR, "scores"), os.path.join(ABLATION_DIR, "predictions"))

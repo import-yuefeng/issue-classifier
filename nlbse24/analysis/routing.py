@@ -1,7 +1,3 @@
-# RQ3: calibration (ECE), selective labelling (accuracy on the most confident X%) and the
-# LR -> DistilBERT cascade at every threshold, averaged over repos (and seeds).
-#
-#   python -m analysis.routing
 import os
 
 import numpy as np
@@ -14,7 +10,7 @@ MODELS = {"tfidf_logistic_regression": "Logistic Regression",
           "tfidf_random_forest": "Random Forest",
           "transformer_distilbert": "DistilBERT"}
 COVERAGES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-THRESHOLDS = [0.0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.01]      # 0 = LR only, 1.01 = DistilBERT only
+THRESHOLDS = [0.0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.01]
 N_BINS = 15
 
 
@@ -39,7 +35,6 @@ def selective_accuracy(g, coverage):
 
 
 def per_repo_mean(df, fn):
-    """fn(group) per (seed, repo), averaged over repos then seeds."""
     return df.groupby(["seed", "repo"]).apply(fn).groupby("seed").mean().mean()
 
 
@@ -63,7 +58,6 @@ def main():
                 curve.append({"setup": setup, "model": name, "coverage": c,
                               "selective_accuracy": per_repo_mean(d, lambda g: selective_accuracy(g, c))})
 
-        # cascade (LR and DistilBERT rows are in the same order)
         lr = preds["tfidf_logistic_regression"]
         lr = lr[lr.setup == setup].reset_index(drop=True)
         bert = preds["transformer_distilbert"]
@@ -82,7 +76,7 @@ def main():
             share = np.mean(shares)
             cascade.append({"setup": setup, "threshold": t, "escalated_share": share,
                             "macro_f1": np.mean(f1s),
-                            "cost_ms_per_issue": cost_lr + share * cost_bert})   # LR always runs first
+                            "cost_ms_per_issue": cost_lr + share * cost_bert})
 
     os.makedirs(STATS_DIR, exist_ok=True)
     pd.set_option("display.width", 160)

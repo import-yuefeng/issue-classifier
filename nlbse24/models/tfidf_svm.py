@@ -1,5 +1,3 @@
-# Member: Yuefeng
-# TF-IDF + Linear SVM
 from sklearn.svm import LinearSVC
 from src.common import run_experiments, SEED
 

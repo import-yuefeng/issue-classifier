@@ -1,7 +1,3 @@
-# Fine-tuned DistilBERT on the same data, cleaning and setups as the TF-IDF models.
-#
-#   python -m models.transformer           # all setups, 3 seeds
-#   python -m models.transformer --quick   # 1 split, 1 epoch: setup check
 import argparse
 import os
 import random
@@ -17,12 +13,11 @@ from transformers.utils import logging as hf_logging
 
 from src.common import PRED_DIR, SCORES_DIR, SEED, SETUPS, load_data, train_split
 
-# standard fine-tuning values, not tuned on the test set
-MAX_LEN = 512        # 89% of issues fit; longer ones are truncated
+MAX_LEN = 512
 EPOCHS = 3
 BATCH_SIZE = 16
 LR = 2e-5
-WARMUP = 0.1         # fraction of steps with linear warm-up
+WARMUP = 0.1
 WEIGHT_DECAY = 0.01
 SEEDS = [SEED, SEED + 1, SEED + 2]
 
@@ -31,7 +26,7 @@ DISPLAY_NAMES = {"distilbert": "DistilBERT", "bert": "BERT"}
 DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-hf_logging.set_verbosity_error()     # hide "newly initialized classifier" load report
+hf_logging.set_verbosity_error()
 hf_logging.disable_progress_bar()
 
 
@@ -54,7 +49,6 @@ def collate(tok):
     return lambda batch: tok.pad(batch, return_tensors="pt")
 
 
-# ---------- Train + evaluate one split (same metrics as common.run_once) ----------
 def run_once(model_name, tr, te, labels, seed, epochs):
     set_seed(seed)
     lab2id = {l: i for i, l in enumerate(labels)}
@@ -102,7 +96,6 @@ def run_once(model_name, tr, te, labels, seed, epochs):
         "predict_ms_per_issue": predict_ms,
         "model_size_mb": size_mb,
     }
-    # per-issue predictions + probabilities (for RQ3)
     preds = pd.DataFrame(probs, columns=[f"p_{l}" for l in labels])
     preds.insert(0, "pred", pred)
     preds.insert(0, "label", te.label.values)
@@ -121,7 +114,7 @@ def main():
     train, test = load_data()
     labels = sorted(train.label.unique())
     repos = sorted(train.repo.unique())
-    short = args.model.split("/")[-1].split("-")[0]          # distilbert-base-uncased -> distilbert
+    short = args.model.split("/")[-1].split("-")[0]
     print(f"Model: {args.model} | device: {DEVICE}")
 
     if args.quick:
@@ -147,7 +140,7 @@ def main():
     os.makedirs(PRED_DIR, exist_ok=True)
     out = os.path.join(SCORES_DIR, f"transformer_{short}.csv")
     pred_out = os.path.join(PRED_DIR, f"transformer_{short}.csv")
-    if os.path.exists(out):                                  # keep earlier runs of the other setups
+    if os.path.exists(out):
         old, old_preds = pd.read_csv(out), pd.read_csv(pred_out)
         df = pd.concat([old[~old.setup.isin(args.setups)], df])
         preds = pd.concat([old_preds[~old_preds.setup.isin(args.setups)], preds])

@@ -1,9 +1,3 @@
-# How many labelled issues does a new project need? Starts from the unseen setup and adds k issues
-# from the target repo's training split (k = 0: unseen, k = 300 with weight 1: mixed).
-# Strategies: random (10 seeds), uncertainty (active learning, 10 issues per round), target_only
-# (the k issues alone). Weight 1 or 5 for target-repo issues. Test issues are never used.
-#
-#   python -m models.tfidf_adapt   # ~10 min
 import os
 import time
 
@@ -17,7 +11,7 @@ from src.common import RESULTS_DIR, SEED, load_data, make_vectorizer
 
 OUT_DIR = os.path.join(RESULTS_DIR, "adaptation")
 KS = [0, 10, 20, 50, 100, 200, 300]
-BATCH = 10                   # issues labelled per active-learning round
+BATCH = 10
 N_SEEDS = 10
 WEIGHTS = [1, 5]
 MODELS = {"Logistic Regression": lambda: LogisticRegression(max_iter=2000, random_state=SEED),
@@ -31,7 +25,6 @@ def fit_predict(make_clf, tr, weights, *texts):
 
 
 def uncertainty(clf, X):
-    """Higher = less sure."""
     if hasattr(clf, "predict_proba"):
         return -clf.predict_proba(X).max(axis=1)
     s = np.sort(clf.decision_function(X), axis=1)
@@ -56,14 +49,12 @@ def main():
         te = test[test.repo == repo]
         for name, make in MODELS.items():
             for w in WEIGHTS:
-                # random
                 for s in range(N_SEEDS):
                     order = np.random.default_rng(s).permutation(len(pool))
                     for k in KS:
                         f1, acc = evaluate(make, base, pool.iloc[order[:k]], te, w)
                         rows.append({"model": name, "strategy": "random", "weight": w, "repo": repo,
                                      "k": k, "seed": s, "macro_f1": f1, "accuracy": acc})
-                # uncertainty sampling, BATCH issues per round
                 picked = np.array([], dtype=int)
                 while True:
                     k = len(picked)
@@ -81,7 +72,6 @@ def main():
                     if k >= KS[-1]:
                         break
                     picked = np.r_[picked, rest[np.argsort(-uncertainty(clf, X_pool[0]), kind="stable")[:BATCH]]]
-            # target repo only (no other-project data); weight is irrelevant
             empty = base.iloc[:0]
             for s in range(N_SEEDS):
                 order = np.random.default_rng(s).permutation(len(pool))
@@ -98,7 +88,6 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     df.to_csv(os.path.join(OUT_DIR, "scores.csv"), index=False)
 
-    # mean over seeds, then over repos
     summary = (df.groupby(["model", "strategy", "weight", "k", "repo"]).macro_f1.mean()
                  .groupby(["model", "strategy", "weight", "k"]).mean().unstack("k"))
     summary.to_csv(os.path.join(OUT_DIR, "summary.csv"))

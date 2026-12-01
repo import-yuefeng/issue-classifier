@@ -1,21 +1,15 @@
-"""Text augmentation shared by nlbse24/ and nlbse23/; each copy keeps its label.
-
-1. template dropout  2. project names -> projecttoken  3. random deletion  4. random swap (EDA).
-Placeholders (codetoken, urltoken, projecttoken) are never deleted or moved.
-"""
 import re
 
 import numpy as np
 import pandas as pd
 
 SEED = 42
-P_HEADING = 0.5       # chance of dropping each template heading line
-P_AUTOMATED = 0.5     # chance of dropping each "(automated)" section with its content
-P_DELETE = 0.1        # chance of deleting each ordinary word
-N_SWAPS_PER_20 = 1    # word swaps per 20 words
+P_HEADING = 0.5
+P_AUTOMATED = 0.5
+P_DELETE = 0.1
+N_SWAPS_PER_20 = 1
 PROTECTED = {"codetoken", "urltoken", "projecttoken"}
 
-# Same project patterns as nlbse23/src/build_subset.py, plus common short forms
 PROJECT_NAMES = re.compile(
     r"\breact(?:js|-dom|-devtools(?:-core)?)?\b|\bvs ?code\b|visual studio code"
     r"|\btensorflow\b|\btf\b|\bopencv\b|\bcv2\b|\bbitcoin(?:-core)?\b", re.I)
@@ -41,7 +35,7 @@ def mask_projects(text):
 
 def delete_words(words, rng):
     kept = [w for w in words if w in PROTECTED or rng.random() >= P_DELETE]
-    return kept or words                                     # never return an empty issue
+    return kept or words
 
 
 def swap_words(words, rng):
@@ -54,14 +48,12 @@ def swap_words(words, rng):
 
 
 def augment_issue(title, body, rng, clean):
-    """One augmented copy of an issue, as cleaned text (clean = the shared cleaning function)."""
     title, body = mask_projects(title), mask_projects(drop_template(body, rng))
     words = clean(title, body).split()
     return " ".join(swap_words(delete_words(words, rng), rng))
 
 
 def augment_frame(df, clean, n_copies=2, seed=SEED):
-    """n_copies augmented copies per row (adds 'copy' and 'text'); seeded per row and copy."""
     rows = []
     for copy in range(1, n_copies + 1):
         for i, r in enumerate(df.itertuples(index=False)):

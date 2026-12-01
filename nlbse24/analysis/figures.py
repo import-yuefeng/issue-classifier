@@ -1,27 +1,22 @@
-# Report figures from the committed results (no models are run):
-# cost_vs_quality, learning_curve, adaptation and per_repo_drop (.png).
-#
-#   python -m analysis.figures   # -> results/figures/
 import glob
 import os
 
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-from src.common import RESULTS_DIR, SCORES_DIR, SETUPS, STATS_DIR  # noqa: E402
+from src.common import RESULTS_DIR, SCORES_DIR, SETUPS, STATS_DIR
 
 FIG_DIR = os.path.join(RESULTS_DIR, "figures")
 NLBSE23 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "nlbse23", "results")
 
-# colour-blind-safe series colours + neutral inks
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 INK, INK_2, MUTED, GRID = "#0b0b0b", "#52514e", "#8a8984", "#e4e3df"
 SURFACE = "#fcfcfb"
-LLM_BUDGET = 0.3        # which three-level cascade budget to show in cost_vs_quality.png
+LLM_BUDGET = 0.3
 
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -39,14 +34,12 @@ SHORT = {"Logistic Regression": "LR", "Linear SVM": "SVM", "Linear SVM (word+cha
 
 
 def short_name(model):
-    """'llama3.1:8b local (3-shot)' -> 'llama3.1:8b 3-shot'."""
     if model in SHORT:
         return SHORT[model]
     return model.replace(" local", "").replace(" (", " ").rstrip(")")
 
 
 def place_labels(ax, points, color=INK_2):
-    """Label each point on its right, or below it if that would overlap."""
     placed = []
     for x, y, text in sorted(points, key=lambda p: -p[1]):
         lx = np.log10(x)
@@ -73,7 +66,6 @@ def mean_scores(files):
     return pd.concat(rows)
 
 
-# ---------- 1. cost vs quality ----------
 def cost_vs_quality():
     s = mean_scores(sorted(glob.glob(os.path.join(SCORES_DIR, "*.csv"))))
     s["kind"] = np.where(s.model.str.contains(r"-shot\)"), "llm",
@@ -94,7 +86,7 @@ def cost_vs_quality():
                            edgecolor=SURFACE, linewidth=1.5, zorder=3)
         place_labels(ax, [(m.predict_ms_per_issue, m.macro_f1, short_name(m.model))
                           for m in d.itertuples() if m.kind != "llm"])
-        for m in d[d.kind == "llm"].itertuples():          # rightmost points: label on the left
+        for m in d[d.kind == "llm"].itertuples():
             ax.annotate(short_name(m.model), (m.predict_ms_per_issue, m.macro_f1), xytext=(-2, -9),
                         textcoords="offset points", fontsize=8, color=INK_2, ha="right", va="top")
         if casc is not None:
@@ -125,7 +117,6 @@ def cost_vs_quality():
     save(fig, "cost_vs_quality.png")
 
 
-# ---------- 2. learning curve ----------
 def learning_curve():
     parts = []
     for f in glob.glob(os.path.join(NLBSE23, "scores", "*.csv")):
@@ -162,7 +153,6 @@ def learning_curve():
     save(fig, "learning_curve.png")
 
 
-# ---------- 3. adaptation ----------
 def adaptation():
     f = os.path.join(RESULTS_DIR, "adaptation", "scores.csv")
     if not os.path.exists(f):
@@ -197,7 +187,6 @@ def adaptation():
     save(fig, "adaptation.png")
 
 
-# ---------- 4. per-repo drop ----------
 def per_repo_drop():
     p = pd.read_csv(os.path.join(STATS_DIR, "per_repo_f1.csv"))
     models = [m for m in ["Linear SVM", "DistilBERT"] if m in set(p.model)]
