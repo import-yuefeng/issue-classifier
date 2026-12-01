@@ -2,6 +2,14 @@
 
 CS6501 Machine Learning research project (University of Limerick) by Dhruv Punj, Yuefeng Zhu and Snehal Patil.
 
+## Deliverables
+
+| | |
+|---|---|
+| **Final report** | [reports/final_report.pdf](reports/final_report.pdf) (IEEE format; LaTeX source in [reports/final_report/](reports/final_report/)) |
+| **Presentation** | [reports/final_presentation.pdf](reports/final_presentation.pdf) (17 slides, about 10 minutes) |
+| **Code** | this repository: [nlbse24/](nlbse24/) (main study) and [nlbse23/](nlbse23/) (more training data) |
+
 **Research question:** can lightweight NLP models classify GitHub issues (bug / feature / question)
 as well as LLMs at a fraction of the cost, and does that hold on projects they have never seen?
 
