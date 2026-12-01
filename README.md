@@ -39,6 +39,19 @@ cd nlbse24
 python -m models.tfidf_svm
 ```
 
+## How to reproduce
+
+Each folder has one script that re-runs its experiments in order:
+
+```bash
+cd nlbse24 && ./reproduce.sh --fast   # TF-IDF + all analysis, about 15 minutes (drop --fast to include DistilBERT, about 1.5 hours)
+cd nlbse23 && ./reproduce.sh --fast   # NLBSE'23 learning curve without DistilBERT, about 9 minutes
+```
+
+The LLM (Llama 3.1 8B through Ollama) is not re-run by these scripts: its predictions are stored in
+`nlbse24/results/predictions/`, and `python -m models.llm --backend ollama` re-runs it (about 45 minutes).
+Seeds and package versions are fixed; see the Reproducibility section of [nlbse24/README.md](nlbse24/README.md).
+
 ## Results so far
 
 See [nlbse24/README.md](nlbse24/README.md) for the full results table, confidence intervals and cost figures,
