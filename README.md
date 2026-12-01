@@ -44,8 +44,8 @@ python -m models.tfidf_svm
 Each folder has one script that re-runs its experiments in order:
 
 ```bash
-cd nlbse24 && ./reproduce.sh --fast   # TF-IDF + all analysis, about 15 minutes (drop --fast to include DistilBERT, about 1.5 hours)
-cd nlbse23 && ./reproduce.sh --fast   # NLBSE'23 learning curve without DistilBERT, about 9 minutes
+(cd nlbse24 && ./reproduce.sh --fast)   # from the repo root: TF-IDF + all analysis, about 15 minutes (drop --fast to include DistilBERT, about 1.5 hours)
+(cd nlbse23 && ./reproduce.sh --fast)   # NLBSE'23 learning curve without DistilBERT, about 9 minutes
 ```
 
 The LLM (Llama 3.1 8B through Ollama) is not re-run by these scripts: its predictions are stored in
