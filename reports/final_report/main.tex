@@ -1023,9 +1023,8 @@ project.
 Code, data and results:
 \url{https://github.com/import-yuefeng/issue-classifier}. Each dataset
 folder (\texttt{nlbse24/}, \texttt{nlbse23/}) has one script,
-\texttt{reproduce.sh}, that re-runs its experiments. The LLM predictions
-are stored in the repository, so the script reuses them instead of
-calling the LLM again (a full LLM run takes about 45 minutes).
+\texttt{reproduce.sh}, that re-runs its experiments; it reuses the
+stored LLM predictions instead of calling the LLM again.
 \texttt{nlbse24/reproduce.sh --fast} skips DistilBERT and takes about 15
 minutes. Seeds: 42 for all models, plus 43 and 44 for DistilBERT, and 10
 seeds for random sampling in \rqref{4}. Package versions are pinned in
