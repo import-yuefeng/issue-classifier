@@ -29,7 +29,7 @@ Limerick, Ireland}
 \textit{University of Limerick}\\
 Limerick, Ireland}
 \and
-\IEEEauthorblockN{Tom Zhu}
+\IEEEauthorblockN{Yuefeng Zhu}
 \IEEEauthorblockA{\textit{Dept. of CSIS}\\
 \textit{University of Limerick}\\
 Limerick, Ireland}
@@ -71,8 +71,7 @@ calibration, active learning, large language models
 % =====================================================================
 \section{Introduction}
 
-Every day, GitHub projects get new issues. Before anyone can work on an
-issue, a maintainer must label it: is it a \emph{bug}, a \emph{feature}
+GitHub projects receive new issues every day. In order to maintain the projects efficiently, many maintainers spend a lot of time labeling them: is it a \emph{bug}, a \emph{feature}
 request, or a \emph{question}? Doing this by hand takes time. An LLM can
 do it well, but it is slow (1.9 s per issue for Llama~3.1~8B on our
 laptop), it needs money or a powerful machine, and a hosted LLM may send
@@ -96,26 +95,23 @@ and how fast and how big is each one?
 get on a new project? Do up to 214{,}875 training issues from other
 projects help?
 \item \rqref{3} \emph{Confidence routing.} Can a cheap model label the
-issues it is sure about, and pass only the unsure ones to a stronger but
-costlier model?
-\item \rqref{4} \emph{New project.} How many labelled issues from the new
+issues it is sure about, and pass only the unsure ones to a stronger model?
+\item \rqref{4} \emph{New project.} How many labeled issues from the new
 project do we need to close the gap?
 \end{itemize}
 
-\noindent\textbf{What is new in this work.} We do not build a new neural
-network. Our novelty is in \emph{how we test} and in \emph{how we
+\noindent\textbf{What is new in this work.} We do not build a new model. Our novelty is in \emph{how we test} and in \emph{how we
 combine} existing models:
 \begin{enumerate}
-\item \textbf{A fair test on new projects.} We train on four projects
+\item \textbf{A fair test on new projects.} We train on four repositories
 and test on the fifth. The amount of training data stays almost the same
 as in the normal test (1,200 vs.\ 1,500 issues), so any drop comes from
 the project being new, not from less data. We also train on up to
-214{,}875 issues from other projects to check if more data fixes the
-drop.
-\item \textbf{Cost and quality together.} For every model we report
+214{,}875 issues from other projects to check if more data can improve the performance.
+\item \textbf{Cost and quality together.} For every model, we report
 macro-F1, time per issue and model size, with confidence intervals and
 significance tests.
-\item \textbf{A calibrated cascade (main method).} Cheap model first,
+\item \textbf{A calibrated cascade (main method).} traditional model first,
 DistilBERT second, LLM last. Each model answers only when it is
 confident enough. We first fix the confidence scores (calibration), and
 we choose all thresholds on the other projects, never on the test
@@ -136,11 +132,11 @@ Fig.~\ref{fig:pipeline} shows the whole idea in one picture.
 \toprule
 Term & Meaning \\
 \midrule
-TF-IDF & Turns text into numbers by counting words; rare words count more. Very fast. \\
+TF-IDF & Turns text into number by term frequency–inverse document frequency algorithm; rare words count more. \\
 LR / SVM / RF & Classic classifiers (Logistic Regression, Linear SVM, Random Forest) used on top of TF-IDF. \\
-DistilBERT & A small pre-trained transformer. We fine-tune it on our issues. \\
-LLM, zero-shot & A large language model used with only a prompt, with no training on our data. \\
-Seen / unseen project & Seen: the model was trained on issues from the test project. Unseen: it was not. \\
+DistilBERT & A small pre-trained transformer model. We fine-tune it on our issues. \\
+LLM, zero-shot & Large language models used with only prompts, with no training or fine-tuning on our data. \\
+Seen / Unseen project & Seen: Some training issues came from the test project. Unseen: it was not. \\
 Macro-F1 & F1 score (balance of precision and recall) averaged over the three labels. 1.0 is perfect. \\
 Confidence & The model's probability for the label it chose. \\
 Calibration & Fixing confidence so that 80\% confidence really means about 80\% correct. \\
@@ -177,7 +173,7 @@ Bootstrap CI, $p$ & 95\% confidence interval from resampling; $p<0.05$ means the
 \end{tikzpicture}
 \caption{Overview of the proposed pipeline. Each model answers only when
 its calibrated confidence $c$ is above its threshold; otherwise the issue
-goes to the next, more costly model. On a new project, a few labels from
+goes to the next, costlier model. On a new project, a few labels from
 a maintainer are fed back to retrain the cheap model.}
 \label{fig:pipeline}
 \end{figure}
@@ -185,13 +181,13 @@ a maintainer are fed back to retrain the cheap model.}
 % =====================================================================
 \section{Related Work}
 
-Colavito \textit{et al.} benchmark 22 generative LLMs and two BERT-like
+Colavito \textit{et al.} benchmark 22 LLMs and two BERT-like
 encoders for issue labelling. They find that fine-tuned BERT-like models
 perform consistently and need far fewer resources \cite{colavito2025}.
 Aracena \textit{et al.} fine-tune GPT-3.5, GPT-4o, GPT-4o-mini and
 DeepSeek-R1-Distill-Llama-8B on NLBSE'24 and report macro-F1 of 0.857 (fine-tuned) and 0.655 (zero-shot)
 for GPT-4o \cite{aracena2025}. The NLBSE'24 tool competition defines the
-shared dataset and the per-repository protocol \cite{nlbse24}.
+shared dataset and its test rules \cite{nlbse24}.
 
 The earlier NLBSE'23 competition released a much larger set of
 1,275,881 GitHub issues \cite{nlbse23}; we use it for our learning curve.
@@ -204,8 +200,7 @@ am not sure'' and skip an input when its confidence is low
 \cite{geifman2017}. \emph{Calibration} makes confidence match accuracy;
 temperature scaling is a simple and strong way to do it
 \cite{guo2017}. \emph{Active learning} asks a human to label first the
-examples a model is least sure about \cite{settles2009}. We do not claim
-these ideas as new. To our knowledge, they have not been combined and
+examples a model is least sure about \cite{settles2009}. To our knowledge, they have not been combined and
 tested for issue classification on projects the model has never seen.
 
 Table~\ref{tab:gap} shows the gap we target. All three works evaluate
@@ -683,7 +678,7 @@ Within (30\%) & 22\% & 0.761 & +11.7$^{*}$ & +8.5$^{*}$  & 416 \\
 \label{sec:rq4}
 
 Fig.~\ref{fig:adapt} shows how quickly the unseen-project gap closes
-when a maintainer labels a few issues from the new project. With
+when a human labels a few issues from the new project. With
 uncertainty sampling, 50 labels recover 80\% of the gap between unseen
 and mixed (random: 65\%), and 100 labels recover 98\% (random: 86\%).
 Twenty actively chosen labels (0.659) already beat LR trained on
@@ -844,9 +839,9 @@ After the week-7 checkpoint we made five changes, each aimed at a
 weakness in the first version.
 \begin{enumerate}
 \item \textbf{Our own LLM run.} The first draft compared with GPT-4o
-numbers \emph{reported} in \cite{aracena2025}. We now run an LLM
-ourselves on exactly the same test issues, so paired tests are possible
-and the cost is measured, not estimated.
+numbers \emph{reported} in \cite{aracena2025}. We run an LLM
+on exactly the same test issues, so paired tests are possible
+and the cost can be measured.
 \item \textbf{Honest thresholds.} The first cascade picked its threshold
 on the test set. All thresholds and temperatures are now chosen
 leave-one-repo-out.
@@ -855,17 +850,15 @@ probability (ECE 0.17) and added temperature scaling.
 \item \textbf{More data.} We added the NLBSE'23 learning curve (up to
 214{,}875 issues) to test whether the unseen gap is just a data-size
 problem. It is not.
-\item \textbf{A fix for the gap.} We added the few-label adaptation
-study, which gives maintainers a concrete recipe.
+\item \textbf{Add RQ4.} We added the RQ4 experiment, and it gives maintainers a simple step-by-step way to fix the drop on a new project.
 \end{enumerate}
 
 \subsection{Limitations and threats to validity}
 \label{sec:limits}
 \begin{itemize}
 \item \emph{Few projects.} The unseen test covers five repositories;
-results may differ for very small or non-English projects.
-\item \emph{One LLM, zero-shot.} We ran one local 8B model and did not
-run the 3-shot or fine-tuned variants; a fine-tuned LLM is stronger
+results may differ for small or non-English projects.
+\item \emph{One LLM, zero-shot.} We tested only one small local LLM (Llama 3.1 8B) and only without examples or training. We did not try 3-shot prompting or fine-tuning, so our LLM results are a lower bound: a fine-tuned LLM scores much higher
 \cite{aracena2025}.
 \item \emph{Adaptation choices.} In \rqref{4}, the values of $k$, the
 5$\times$ weight and the choice between random and uncertainty sampling
@@ -899,13 +892,12 @@ the few-label recipe matters.
 
 % =====================================================================
 \section{Broader Impact and Ethics}
-Automatic labels can be wrong, and a mislabelled bug may wait longer to
-be fixed. We therefore recommend auto-labelling only confident issues
+Automatic labels can be wrong, and a mislabeled issue may wait longer to
+be handled. We therefore recommend auto-labeling only confident issues
 and keeping a human in the loop for the rest. Issue text can contain
 personal data (names, logs); running the LLM locally avoids sending it
-to an external API. Models may work worse for projects whose issues are
-written differently (for example, by non-native English speakers); this
-should be checked before deployment.
+to an external AI Company. Models may work worse for projects whose issues are
+written differently.
 
 \begin{table}[t]
 \centering
