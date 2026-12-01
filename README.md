@@ -52,10 +52,10 @@ The LLM (Llama 3.1 8B through Ollama) is not re-run by these scripts: its predic
 `nlbse24/results/predictions/`, and `python -m models.llm --backend ollama` re-runs it (about 45 minutes).
 Seeds and package versions are fixed; see the Reproducibility section of [nlbse24/README.md](nlbse24/README.md).
 
-## Results so far
+## Results
 
-See [nlbse24/README.md](nlbse24/README.md) for the full results table, confidence intervals and cost figures,
-and `nlbse24/results/figures/` for the report figures.
+See the [final report](reports/final_report.pdf) for the full study, [nlbse24/README.md](nlbse24/README.md) for every
+results table, confidence interval and cost figure, and `nlbse24/results/figures/` for the figures.
 
 - **RQ1:** on a project the model has seen (mixed), TF-IDF (0.07 ms, 1.0 MB) matches DistilBERT (9.1 ms, 268 MB),
   and the SVM beats a zero-shot LLM (Llama 3.1 8B, run locally: 0.677) by 9.7 points at ~25,000× lower cost. On unseen

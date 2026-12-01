@@ -96,7 +96,7 @@ python -m analysis.figures               # results/figures/*.png
 
 Or run everything with `./reproduce.sh` (`--fast` skips DistilBERT and takes about 15 minutes; DistilBERT adds about 1.5 hours on an Apple M3 Max GPU). The LLM is not re-run: its predictions are stored in `results/predictions/`.
 
-## Results so far (macro-F1, averaged over 5 repos)
+## Results (macro-F1, averaged over 5 repos)
 
 | Model | Within | Mixed | Unseen | Drop (mixed − unseen) |
 |---|---|---|---|---|
