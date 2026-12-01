@@ -19,17 +19,17 @@
 Lightweight Models vs.\ LLMs Across Unseen Projects}
 
 \author{
-\IEEEauthorblockN{Snehal Patil}
-\IEEEauthorblockA{\textit{Dept. of CSIS}\\
-\textit{University of Limerick}\\
-Limerick, Ireland}
-\and
 \IEEEauthorblockN{Dhruv Punj}
 \IEEEauthorblockA{\textit{Dept. of CSIS}\\
 \textit{University of Limerick}\\
 Limerick, Ireland}
 \and
 \IEEEauthorblockN{Yuefeng Zhu}
+\IEEEauthorblockA{\textit{Dept. of CSIS}\\
+\textit{University of Limerick}\\
+Limerick, Ireland}
+\and
+\IEEEauthorblockN{Snehal Patil}
 \IEEEauthorblockA{\textit{Dept. of CSIS}\\
 \textit{University of Limerick}\\
 Limerick, Ireland}
@@ -51,7 +51,7 @@ and on \emph{unseen} projects. We find four things. (1) On known
 projects, the best cheap model (Linear SVM) beats the LLM by 7.8
 (within) to 9.7 (mixed) macro-F1 points and is about 25{,}000$\times$
 faster. (2) On an unseen project, every model
-drops by 12.4--20.8 points, and even 214{,}875 extra issues from other
+drops by 12.4 - 20.8 points, and even 214{,}875 extra issues from other
 projects do not fix this (0.649). (3) Our main idea, a \emph{cascade},
 cuts the time per issue from 1,853 ms (LLM alone) to 131 ms: a cheap
 model labels the issues it is
@@ -71,8 +71,9 @@ calibration, active learning, large language models
 % =====================================================================
 \section{Introduction}
 
-GitHub projects receive new issues every day. In order to maintain the projects efficiently, many maintainers spend a lot of time labeling them: is it a \emph{bug}, a \emph{feature}
-request, or a \emph{question}? Doing this by hand takes time. An LLM can
+GitHub projects receive new issues every day, and maintainers spend a
+lot of time labelling them: is it a \emph{bug}, a \emph{feature}
+request, or a \emph{question}? An LLM can
 do it well, but it is slow (1.9 s per issue for Llama~3.1~8B on our
 laptop), it needs money or a powerful machine, and a hosted LLM may send
 project data to an outside company.
@@ -96,7 +97,7 @@ get on a new project? Do up to 214{,}875 training issues from other
 projects help?
 \item \rqref{3} \emph{Confidence routing.} Can a cheap model label the
 issues it is sure about, and pass only the unsure ones to a stronger model?
-\item \rqref{4} \emph{New project.} How many labeled issues from the new
+\item \rqref{4} \emph{New project.} How many labelled issues from the new
 project do we need to close the gap?
 \end{itemize}
 
@@ -111,7 +112,7 @@ the project being new, not from less data. We also train on up to
 \item \textbf{Cost and quality together.} For every model, we report
 macro-F1, time per issue and model size, with confidence intervals and
 significance tests.
-\item \textbf{A calibrated cascade (main method).} traditional model first,
+\item \textbf{A calibrated cascade (main method).} Cheap model first,
 DistilBERT second, LLM last. Each model answers only when it is
 confident enough. We first fix the confidence scores (calibration), and
 we choose all thresholds on the other projects, never on the test
@@ -132,11 +133,11 @@ Fig.~\ref{fig:pipeline} shows the whole idea in one picture.
 \toprule
 Term & Meaning \\
 \midrule
-TF-IDF & Turns text into number by term frequency–inverse document frequency algorithm; rare words count more. \\
+TF-IDF & Term frequency - inverse document frequency: turns text into numbers by counting words; rare words count more. \\
 LR / SVM / RF & Classic classifiers (Logistic Regression, Linear SVM, Random Forest) used on top of TF-IDF. \\
 DistilBERT & A small pre-trained transformer model. We fine-tune it on our issues. \\
 LLM, zero-shot & Large language models used with only prompts, with no training or fine-tuning on our data. \\
-Seen / Unseen project & Seen: Some training issues came from the test project. Unseen: it was not. \\
+Seen / Unseen project & Seen: some training issues came from the test project. Unseen: none did. \\
 Macro-F1 & F1 score (balance of precision and recall) averaged over the three labels. 1.0 is perfect. \\
 Confidence & The model's probability for the label it chose. \\
 Calibration & Fixing confidence so that 80\% confidence really means about 80\% correct. \\
@@ -200,7 +201,8 @@ am not sure'' and skip an input when its confidence is low
 \cite{geifman2017}. \emph{Calibration} makes confidence match accuracy;
 temperature scaling is a simple and strong way to do it
 \cite{guo2017}. \emph{Active learning} asks a human to label first the
-examples a model is least sure about \cite{settles2009}. To our knowledge, they have not been combined and
+examples a model is least sure about \cite{settles2009}. We do not claim
+these ideas as new. To our knowledge, they have not been combined and
 tested for issue classification on projects the model has never seen.
 
 Table~\ref{tab:gap} shows the gap we target. All three works evaluate
@@ -217,11 +219,11 @@ combines models by confidence.
 \toprule
  & \cite{colavito2025} & \cite{nlbse24} & \cite{aracena2025} & Ours \\
 \midrule
-LLM baseline             & \checkmark & --         & \checkmark & \checkmark \\
-TF-IDF vs.\ LLM cost     & --         & --         & --         & \checkmark \\
-Unseen-project test      & --         & --         & --         & \checkmark \\
-Calibrated cascade       & --         & --         & --         & \checkmark \\
-Few-label adaptation     & --         & --         & --         & \checkmark \\
+LLM baseline             & \checkmark & -  & \checkmark & \checkmark \\
+TF-IDF vs.\ LLM cost     & -  & -  & -  & \checkmark \\
+Unseen-project test      & -  & -  & -  & \checkmark \\
+Calibrated cascade       & -  & -  & -  & \checkmark \\
+Few-label adaptation     & -  & -  & -  & \checkmark \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -328,7 +330,7 @@ on these numbers, using scikit-learn \cite{sklearn}: Logistic Regression
 (LR), Linear SVM and Random Forest (RF). We also try an SVM that looks
 at short pieces of 2 to 5 characters as well as whole words, which helps
 with words it has not seen before. All models use seed 42. We picked
-these models because they are cheap: they train in 0.05--0.4\,s in the
+these models because they are cheap: they train in 0.05 - 0.4\,s in the
 within setup.
 
 \subsection{Strong modern model}
@@ -444,7 +446,7 @@ fixed and written to a log.
 \caption{Macro-F1 (mean of 5 repositories) and cost. Bold = best
 macro-F1 in each setup and smallest drop among the trained models. DistilBERT is the mean of 3 seeds. The LLM is not trained, so
 its score is the same in every setup. Cost is measured in the
-within-project setup.}
+within-project setup. The LLM size is the size of its Ollama model file.}
 \label{tab:main}
 \begin{tabular}{@{}lccccrr@{}}
 \toprule
@@ -457,7 +459,7 @@ TF-IDF + Random Forest         & 0.698 & 0.711 & 0.517 & 0.194 & 0.10 & 1.36 MB 
 DistilBERT                     & 0.644 & 0.780 & 0.656 & \textbf{0.124} & 8.9 & 268 MB \\
 Llama 3.1 8B, zero-shot        & 0.677 & 0.677 & 0.677 & 0 & 1,853 & 4.9 GB \\
 \midrule
-Cascade LR$\rightarrow$DB$\rightarrow$LLM (ours) & 0.761$^{a}$ & \textbf{0.801}$^{b}$ & \textbf{0.700}$^{c}$ & -- & 131--829 & -- \\
+Cascade LR$\rightarrow$DB$\rightarrow$LLM (ours) & 0.761$^{a}$ & \textbf{0.801}$^{b}$ & \textbf{0.700}$^{c}$ & -  & 131 - 829 & -  \\
 \bottomrule
 \multicolumn{7}{@{}l}{\footnotesize $^{a}$22\% of issues sent to the LLM;
 $^{b}$7\%; $^{c}$44\%. Thresholds chosen leave-one-repo-out.}
@@ -473,8 +475,8 @@ points ahead ($p=0.001$), but DistilBERT, trained on only 300 issues, is
 1,853 ms for the LLM, roughly 25{,}000 times less. Treat this ratio only
 as an order of magnitude, since the two were timed on different machines
 with different methods (Section~\ref{sec:limits}). In the within setup,
-training a TF-IDF model takes 0.05--0.4\,s and the saved model is
-0.23--1.36\,MB; DistilBERT needs 27\,s to train and takes 268\,MB.
+training a TF-IDF model takes 0.05 - 0.4\,s and the saved model is
+0.23 - 1.36\,MB; DistilBERT needs 27\,s to train and takes 268\,MB.
 Fig.~\ref{fig:cost} puts quality and cost on one chart.
 
 \begin{figure}[t]
@@ -526,8 +528,8 @@ so this comparison is only for context, not a fair head-to-head test.
 \subsection{RQ2: Unseen projects}
 
 Every model gets worse on a project it has not seen. From mixed to
-unseen, the scores drop by 12.4--20.8 points (Table~\ref{tab:main}).
-TF-IDF drops the most (18.4--20.8 points), because it relies on words
+unseen, the scores drop by 12.4 - 20.8 points (Table~\ref{tab:main}).
+TF-IDF drops the most (18.4 - 20.8 points), because it relies on words
 that belong to one project, like its name and its template headings.
 DistilBERT drops the least (12.4 points) and beats the best TF-IDF model
 by 6.6 points ($p=0.001$). The LLM is the best single model here (0.677).
@@ -544,9 +546,9 @@ SVM falls most on \texttt{tensorflow} (0.841 $\rightarrow$ 0.565),
 data, more data should fix it. So we trained on NLBSE'23 issues from
 other projects (Table~\ref{tab:nlbse23}). With the same amount of data
 as the unseen setup (1.2k), using many projects instead of four does
-not help significantly ($p=0.16$--$0.82$). More data does help: with
-50k issues every model gains 3.5--6.8 points ($p\le0.01$), and with 20k
-it gains 3.0--5.4 points ($p\le0.042$). But then the curve flattens
+not help significantly ($p=0.16$ - $0.82$). More data does help: with
+50k issues every model gains 3.5 - 6.8 points ($p\le0.01$), and with 20k
+it gains 3.0 - 5.4 points ($p\le0.042$). But then the curve flattens
 (Fig.~\ref{fig:curve}). Going from 50k to 214k adds only 2.7 (LR) and
 2.2 (SVM) points, and the models are still 11.2 (LR) and 12.6 (SVM)
 points below the mixed setup, which had only 300 issues from the test
@@ -567,8 +569,8 @@ Model & 1.2k & 5k & 20k & 50k & 100k & 214k & Seen \\
 \midrule
 LR         & 0.595 & 0.587 & 0.622 & 0.622 & 0.643 & 0.649 & 0.761 \\
 SVM        & 0.597 & 0.586 & 0.620 & 0.625 & 0.647 & 0.648 & 0.774 \\
-RF         & 0.519 & 0.534 & 0.567 & 0.585 & --    & --    & 0.711 \\
-DistilBERT & 0.668 & 0.696 & 0.710 & 0.705 & --    & --    & 0.780 \\
+RF         & 0.519 & 0.534 & 0.567 & 0.585 & -  & -  & 0.711 \\
+DistilBERT & 0.668 & 0.696 & 0.710 & 0.705 & -  & -  & 0.780 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -607,8 +609,8 @@ needs only 1,500 issues that include the test project.}
 
 \textbf{Calibration.} Before scaling, LR is not sure enough: within one
 project it is right 74\% of the time but only 0.57 sure on average (ECE
-0.17--0.18). Temperature scaling fixes this, and LR's ECE falls to
-0.025--0.042 in every setup (Table~\ref{tab:ece}).
+0.17 - 0.18). Temperature scaling fixes this, and LR's ECE falls to
+0.025 - 0.042 in every setup (Table~\ref{tab:ece}).
 
 \begin{table}[t]
 \centering
@@ -640,7 +642,7 @@ This beats DistilBERT alone (0.780, $p=0.008$) and costs less than half
 as much, because only 44\% of issues go to DistilBERT (4.1 vs.\
 9.1\,ms per issue). On unseen projects it scores the same as DistilBERT
 (0.653 vs.\ 0.656, $p=0.32$), again for less. As a check, we also tried
-choosing the cut-off on the test set. That only adds 0.2--1.0 points
+choosing the cut-off on the test set. That only adds 0.2 - 1.0 points
 (0.2 mixed, 0.7 unseen, 1.0 within), so our result is not a lucky pick.
 
 \textbf{Three-level cascade.} Table~\ref{tab:cascade} shows the full
@@ -774,7 +776,7 @@ needs 31 minutes of local compute (1,853 ms each). With the
 project seen, the cascade calls the LLM for only 69 of them, needs
 2.2 minutes in total, and is 12.5 points more accurate. On a new
 project, the steps are simple: begin with the model trained on other projects,
-let a maintainer label the 50--100 issues it is most unsure about, and
+let a maintainer label the 50 - 100 issues it is most unsure about, and
 retrain, which takes only seconds with TF-IDF. This brings the model up
 to the level it reaches when the project is seen. Table~\ref{tab:per1000} shows the cost side for a batch of 1,000 new
 issues.
@@ -828,7 +830,7 @@ Situation & Use & Why \\
 Project seen, small budget & TF-IDF + SVM & (0.774) at 0.07 ms and 1.0 MB; no GPU \\
 Project seen, best quality & LR$\rightarrow$DB$\rightarrow$LLM, 10\% budget & (0.801), only 7\% of issues reach the LLM \\
 New project, no labels & LR$\rightarrow$DB$\rightarrow$LLM, 50\% budget & (0.700), beats the LLM alone \\
-New project, a maintainer can label & LR + 50--100 most uncertain labels & (0.72--0.76), retrain in seconds \\
+New project, a maintainer can label & LR + 50 - 100 most uncertain labels & (0.72 - 0.76), retrain in seconds \\
 Private code & Any of the above & all models, including the LLM, run locally \\
 \bottomrule
 \end{tabular}
@@ -858,7 +860,8 @@ problem. It is not.
 \begin{itemize}
 \item \emph{Few projects.} The unseen test covers five repositories;
 results may differ for small or non-English projects.
-\item \emph{One LLM, zero-shot.} We tested only one small local LLM (Llama 3.1 8B) and only without examples or training. We did not try 3-shot prompting or fine-tuning, so our LLM results are a lower bound: a fine-tuned LLM scores much higher
+\item \emph{One LLM, zero-shot.} We tested only one small local LLM (Llama 3.1 8B) and only without examples or training. We did not try 3-shot prompting or fine-tuning, so our LLM results are a lower bound: a fine-tuned GPT-4o reaches 0.857
+within a project, against 0.677 for our zero-shot Llama
 \cite{aracena2025}.
 \item \emph{Adaptation choices.} In \rqref{4}, the values of $k$, the
 5$\times$ weight and the choice between random and uncertainty sampling
@@ -892,12 +895,13 @@ the few-label recipe matters.
 
 % =====================================================================
 \section{Broader Impact and Ethics}
-Automatic labels can be wrong, and a mislabeled issue may wait longer to
-be handled. We therefore recommend auto-labeling only confident issues
+Automatic labels can be wrong, and a mislabelled issue may wait longer to
+be handled. We therefore recommend auto-labelling only confident issues
 and keeping a human in the loop for the rest. Issue text can contain
 personal data (names, logs); running the LLM locally avoids sending it
-to an external AI Company. Models may work worse for projects whose issues are
-written differently.
+to an outside company. Models may work worse for projects whose issues are
+written differently (for example, by non-native English speakers); this
+should be checked before deployment.
 
 \begin{table}[t]
 \centering
@@ -911,7 +915,7 @@ RQ & Answer \\
 RQ1 & With the project seen (mixed), TF-IDF matches DistilBERT and the
 SVM beats a zero-shot LLM by 9.7 points at about 25{,}000$\times$ lower
 cost. \\
-RQ2 & All models lose 12.4--20.8 points on a new project. 214k issues from
+RQ2 & All models lose 12.4 - 20.8 points on a new project. 214k issues from
 other projects only reach 0.649; the gap is about the project, not data
 size. \\
 RQ3 & A calibrated LR$\rightarrow$DB$\rightarrow$LLM cascade gives the
@@ -927,11 +931,11 @@ RQ4 & 50 actively chosen labels recover 80\% of the gap; 100 recover
 \section{Conclusion}
 Cheap models are enough when they have seen the project: they match or
 beat a zero-shot LLM and are about 25{,}000$\times$ cheaper. On a new
-project all models drop by 12.4--20.8 points, and even 214{,}875 issues
+project all models drop by 12.4 - 20.8 points, and even 214{,}875 issues
 from other projects only reach 0.649. Two simple tools do help: (1) a calibrated cascade that
 sends only the unsure issues to stronger models (best score 0.801 with
 only 7\% LLM calls; it beats the LLM on new projects), and (2) asking a
-maintainer to label 50--100 of the most unsure issues from the new
+maintainer to label 50 - 100 of the most unsure issues from the new
 project.
 
 % =====================================================================
@@ -965,7 +969,7 @@ models for automated labeling: The case of issue report classification,''
 \bibitem{nlbse24}
 R. Kallis, G. Colavito, A. Al-Kaswan, L. Pascarella, O. Chaparro, and
 P. Rani, \lq\lq{}The NLBSE'24 tool competition,'' in \textit{Proc. 3rd
-IEEE/ACM Int. Workshop NL-Based Softw. Eng. (NLBSE)}, 2024, pp.~33--40.
+IEEE/ACM Int. Workshop NL-Based Softw. Eng. (NLBSE)}, 2024, pp.~33 - 40.
 
 \bibitem{aracena2025}
 G. Aracena, K. Luster, F. Santos, I. Steinmacher, and M. A. Gerosa,
@@ -975,7 +979,7 @@ with extended data and new models,'' arXiv:2506.00128, 2025.
 \bibitem{nlbse23}
 R. Kallis, M. Izadi, L. Pascarella, O. Chaparro, and P. Rani,
 \lq\lq{}The NLBSE'23 tool competition,'' in \textit{Proc. 2nd IEEE/ACM
-Int. Workshop NL-Based Softw. Eng. (NLBSE)}, 2023, pp.~1--8,
+Int. Workshop NL-Based Softw. Eng. (NLBSE)}, 2023, pp.~1 - 8,
 doi: 10.1109/NLBSE59153.2023.00007.
 
 \bibitem{sanh2019}
@@ -989,7 +993,7 @@ arXiv:2407.21783, 2024.
 
 \bibitem{sklearn}
 F. Pedregosa \textit{et al.}, \lq\lq{}Scikit-learn: Machine learning in
-Python,'' \textit{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+Python,'' \textit{J. Mach. Learn. Res.}, vol.~12, pp.~2825 - 2830, 2011.
 
 \bibitem{viola2001}
 P. Viola and M. Jones, \lq\lq{}Rapid object detection using a boosted
@@ -1002,11 +1006,11 @@ neural networks,'' in \textit{Proc. NeurIPS}, 2017.
 \bibitem{guo2017}
 C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, \lq\lq{}On calibration
 of modern neural networks,'' in \textit{Proc. ICML}, 2017,
-pp.~1321--1330.
+pp.~1321 - 1330.
 
 \bibitem{settles2009}
 B. Settles, \lq\lq{}Active learning literature survey,'' Univ.
-Wisconsin--Madison, Comput. Sci. Tech. Rep. 1648, 2009.
+Wisconsin - Madison, Comput. Sci. Tech. Rep. 1648, 2009.
 
 \bibitem{efron1993}
 B. Efron and R. J. Tibshirani, \textit{An Introduction to the
@@ -1014,7 +1018,7 @@ Bootstrap}. New York, NY, USA: Chapman \& Hall, 1993.
 
 \bibitem{holm1979}
 S. Holm, \lq\lq{}A simple sequentially rejective multiple test
-procedure,'' \textit{Scand. J. Statist.}, vol.~6, no.~2, pp.~65--70,
+procedure,'' \textit{Scand. J. Statist.}, vol.~6, no.~2, pp.~65 - 70,
 1979.
 
 \end{thebibliography}
