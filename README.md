@@ -25,7 +25,8 @@ issue-classifier/
 ├── README.md            this file
 ├── requirements.txt     shared Python dependencies
 ├── nlbse24/             main study on the NLBSE'24 benchmark (3,000 issues, 5 repos)
-└── nlbse23/             extension: train on a large NLBSE'23 subset, test on NLBSE'24
+├── nlbse23/             extension: train on a large NLBSE'23 subset, test on NLBSE'24
+└── reports/             final report (PDF + LaTeX source) and presentation (PDF)
 ```
 
 Each folder is self-contained (its own data, code and results) and has its own README.
