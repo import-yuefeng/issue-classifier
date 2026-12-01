@@ -1,6 +1,3 @@
-"""NLBSE'23 data loading. Training: the 50k subset; test: the NLBSE'24 test set.
-Cleaning is imported from nlbse24/src/common.py, so both are processed identically.
-"""
 import importlib.util
 import os
 import pickle
@@ -12,11 +9,10 @@ from sklearn.metrics import accuracy_score, f1_score
 HERE = os.path.dirname(os.path.abspath(__file__))
 NLBSE24_DIR = os.path.join(HERE, "..", "..", "nlbse24")
 SUBSET_FILE = os.path.join(HERE, "..", "data", "nlbse23_subset_50k.csv.gz")
-AUG_FILE = os.path.join(HERE, "..", "data", "nlbse23_subset_50k_aug.csv.gz")    # src/build_augmented.py
+AUG_FILE = os.path.join(HERE, "..", "data", "nlbse23_subset_50k_aug.csv.gz")
 
-SIZES = (1_200, 5_000, 20_000, 50_000)   # learning-curve training sizes
+SIZES = (1_200, 5_000, 20_000, 50_000)
 
-# Load nlbse24/src/common.py under its own name (both folders have a "src" package)
 _spec = importlib.util.spec_from_file_location("nlbse24_common", os.path.join(NLBSE24_DIR, "src", "common.py"))
 nlbse24 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(nlbse24)
@@ -26,36 +22,30 @@ SEED = nlbse24.SEED
 
 
 def load_train(n=50_000, path=SUBSET_FILE):
-    """First n issues of the shuffled subset, balanced across labels (±1), with a cleaned 'text' column.
-    n=None keeps every issue in `path` (used for the imbalanced full set)."""
     df = pd.read_csv(path, dtype={"title": str, "body": str}).fillna({"title": "", "body": ""})
     if n is not None:
-        df = df.groupby("label").head(-(-n // 3)).head(n)    # nested: smaller sizes are subsets of larger ones
+        df = df.groupby("label").head(-(-n // 3)).head(n)
     df["text"] = [clean(t, b) for t, b in zip(df.title, df.body)]
     return df.reset_index(drop=True)
 
 
 def load_train_augmented(n=50_000):
-    """Augmented copies of exactly the issues in load_train(n) (2 per issue), with a 'text' column."""
     ids = set(load_train(n).id)
     aug = pd.read_csv(AUG_FILE, dtype={"text": str}).fillna({"text": ""})
     return aug[aug.id.isin(ids)].reset_index(drop=True)
 
 
 def load_test():
-    """The NLBSE'24 test set, loaded and cleaned by the nlbse24 code itself."""
     _, test = nlbse24.load_data()
     return test
 
 
-# ---------- TF-IDF experiments ----------
 RESULTS_DIR = os.path.join(HERE, "..", "results")
 SCORES_DIR = os.path.join(RESULTS_DIR, "scores")
 PRED_DIR = os.path.join(RESULTS_DIR, "predictions")
 
 
 def run_size(make_clf, train, test):
-    """Train once on `train`, then score each NLBSE'24 test repo separately (as in nlbse24)."""
     vec, clf = nlbse24.make_vectorizer(), make_clf()
 
     t0 = time.perf_counter()

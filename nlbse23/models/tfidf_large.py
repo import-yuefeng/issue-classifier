@@ -25,7 +25,6 @@ def macro_f1(d):
 
 
 def vs_50k(preds, ref, rng):
-    """Paired bootstrap (stratified by repo) of macro-F1 difference vs the 50k model."""
     assert (preds.label.values == ref.label.values).all(), "test issues are not aligned"
     by_repo = [np.flatnonzero(ref.repo.values == r) for r in sorted(ref.repo.unique())]
     diffs = []
@@ -58,7 +57,7 @@ def main():
     for run, n, file, cw in runs:
         if file not in loaded:
             print(f"loading {file}...", flush=True)
-            loaded = {file: load_train(n, os.path.join(DATA, file))}   # keep one training set in memory
+            loaded = {file: load_train(n, os.path.join(DATA, file))}
         train = loaded[file]
         for key, (name, make) in MODELS.items():
             if any(r["model"] == name and r["run"] == run for r in rows):
@@ -73,7 +72,7 @@ def main():
                          "macro_f1": avg.macro_f1, "accuracy": avg.accuracy, **vs_50k(preds, ref, rng),
                          "train_time_s": avg.train_time_s, "predict_ms_per_issue": avg.predict_ms_per_issue,
                          "model_size_mb": avg.model_size_mb})
-            pd.DataFrame(rows).to_csv(out, index=False)                # save after every run
+            pd.DataFrame(rows).to_csv(out, index=False)
             print(pd.DataFrame(rows[-1:]).round(3).to_string(index=False), flush=True)
 
     pd.set_option("display.width", 200)

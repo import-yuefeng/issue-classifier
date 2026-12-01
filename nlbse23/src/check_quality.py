@@ -1,7 +1,3 @@
-"""Data-quality checks: NLBSE'23 subset vs NLBSE'24 test set after cleaning.
-
-    python -m src.check_quality
-"""
 import pandas as pd
 
 from src.common import load_test, load_train
