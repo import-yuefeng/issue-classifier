@@ -1,3 +1,6 @@
+# RQ4: how many labelled issues from a new project close the gap?
+# Start from the model trained on the other 4 projects and add k labelled issues from the new project.
+
 import os
 import time
 
@@ -9,21 +12,26 @@ from sklearn.svm import LinearSVC
 
 from src.common import RESULTS_DIR, SEED, load_data, make_vectorizer
 
+# Numbers of new-project labels to try.
 OUT_DIR = os.path.join(RESULTS_DIR, "adaptation")
 KS = [0, 10, 20, 50, 100, 200, 300]
+# Active learning adds 10 issues per round; random picking is repeated with 10 seeds.
 BATCH = 10
 N_SEEDS = 10
+# Weight of the new-project issues in training (1 = normal, 5 = count 5 times).
 WEIGHTS = [1, 5]
 MODELS = {"Logistic Regression": lambda: LogisticRegression(max_iter=2000, random_state=SEED),
           "Linear SVM": lambda: LinearSVC(random_state=SEED)}
 
 
+# Train on the given issues (with weights) and turn the other texts into numbers.
 def fit_predict(make_clf, tr, weights, *texts):
     vec, clf = make_vectorizer(), make_clf()
     clf.fit(vec.fit_transform(tr.text), tr.label, sample_weight=weights)
     return clf, [vec.transform(t) for t in texts]
 
 
+# How unsure the model is about each issue (bigger = less sure).
 def uncertainty(clf, X):
     if hasattr(clf, "predict_proba"):
         return -clf.predict_proba(X).max(axis=1)
@@ -31,6 +39,7 @@ def uncertainty(clf, X):
     return -(s[:, -1] - s[:, -2])
 
 
+# Train on other projects + picked new-project issues, then score on the new project's test issues.
 def evaluate(make_clf, base, picked, test, w):
     tr = pd.concat([base, picked])
     weights = np.r_[np.ones(len(base)), np.full(len(picked), w)]
@@ -43,18 +52,22 @@ def main():
     train, test = load_data()
     rows = []
     t0 = time.perf_counter()
+    # Each project takes a turn as the 'new' project.
     for repo in sorted(train.repo.unique()):
+        # Training data from the other 4 projects, the pool of new-project training issues, and the test issues.
         base = train[train.repo != repo]
         pool = train[train.repo == repo].reset_index(drop=True)
         te = test[test.repo == repo]
         for name, make in MODELS.items():
             for w in WEIGHTS:
+                # Strategy 1: pick k new-project issues at random (10 seeds).
                 for s in range(N_SEEDS):
                     order = np.random.default_rng(s).permutation(len(pool))
                     for k in KS:
                         f1, acc = evaluate(make, base, pool.iloc[order[:k]], te, w)
                         rows.append({"model": name, "strategy": "random", "weight": w, "repo": repo,
                                      "k": k, "seed": s, "macro_f1": f1, "accuracy": acc})
+                # Strategy 2 (active learning): retrain, then add the 10 issues the model is least sure about, and repeat.
                 picked = np.array([], dtype=int)
                 while True:
                     k = len(picked)
@@ -72,6 +85,7 @@ def main():
                     if k >= KS[-1]:
                         break
                     picked = np.r_[picked, rest[np.argsort(-uncertainty(clf, X_pool[0]), kind="stable")[:BATCH]]]
+            # Strategy 3: train only on the k new-project issues, with no other-project data.
             empty = base.iloc[:0]
             for s in range(N_SEEDS):
                 order = np.random.default_rng(s).permutation(len(pool))
@@ -84,6 +98,7 @@ def main():
                                  "k": k, "seed": s, "macro_f1": f1, "accuracy": acc})
         print(f"{repo} done ({time.perf_counter() - t0:.0f} s)", flush=True)
 
+    # Save all scores and a summary table (mean over projects for each k).
     df = pd.DataFrame(rows)
     os.makedirs(OUT_DIR, exist_ok=True)
     df.to_csv(os.path.join(OUT_DIR, "scores.csv"), index=False)

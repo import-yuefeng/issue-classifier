@@ -1,3 +1,5 @@
+# Builds augmented copies of the NLBSE'23 subset with the same method as NLBSE'24 (2 copies per issue).
+
 import importlib.util
 import os
 
@@ -7,11 +9,13 @@ from src.common import AUG_FILE, NLBSE24_DIR, RESULTS_DIR, SIZES, SUBSET_FILE, c
 
 N_COPIES = 2
 
+# Reuse the augmentation code from nlbse24/src/augment.py.
 _spec = importlib.util.spec_from_file_location("nlbse24_augment", os.path.join(NLBSE24_DIR, "src", "augment.py"))
 augment = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(augment)
 
 
+# Make the copies and save them.
 def main():
     subset = pd.read_csv(SUBSET_FILE, dtype={"title": str, "body": str}).fillna({"title": "", "body": ""})
     print(f"augmenting {len(subset):,} issues x {N_COPIES} copies...", flush=True)
@@ -20,6 +24,7 @@ def main():
                                                 compression={"method": "gzip", "mtime": 0})
     print(f"saved {len(aug):,} augmented issues to {os.path.relpath(AUG_FILE)}")
 
+    # Short summary for each training size.
     rows = []
     for n in SIZES:
         orig, a = load_train(n), load_train_augmented(n)
