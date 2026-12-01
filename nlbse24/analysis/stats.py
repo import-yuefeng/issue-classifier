@@ -1,3 +1,5 @@
+# Bootstrap 95% confidence intervals for every model, and a paired test: best DistilBERT vs best TF-IDF model.
+
 import glob
 import os
 
@@ -7,9 +9,11 @@ from sklearn.metrics import f1_score
 
 from src.common import PRED_DIR, SEED, SETUPS, STATS_DIR
 
+# Number of bootstrap repeats.
 N_BOOT = int(os.environ.get("N_BOOT", 1000))
 
 
+# Load every saved prediction file.
 def load_predictions():
     preds = {}
     for f in sorted(glob.glob(os.path.join(PRED_DIR, "*.csv"))):
@@ -21,6 +25,7 @@ def load_predictions():
     return preds
 
 
+# Macro-F1 averaged over projects (and seeds) for a chosen set of test issues.
 def score(df, idx):
     per_seed = []
     for _, g in df.groupby("seed"):
@@ -32,6 +37,7 @@ def score(df, idx):
     return np.mean(per_seed)
 
 
+# Resample the test issues of each project with replacement, many times, and score every model on the same samples.
 def bootstrap(models, setup, rng):
     some = next(iter(models.values()))
     some = some[(some.setup == setup) & (some.seed == some.seed.min())]
@@ -44,6 +50,7 @@ def bootstrap(models, setup, rng):
     return {m: np.array(v) for m, v in out.items()}
 
 
+# For each setup: the score and its 95% interval for every model.
 def main():
     preds = load_predictions()
     rng = np.random.default_rng(SEED)
@@ -60,6 +67,7 @@ def main():
             rows.append({"model": m, "setup": setup, "macro_f1": round(point, 3),
                          "ci_low": round(lo, 3), "ci_high": round(hi, 3)})
 
+    # Save and print the confidence intervals.
     ci = pd.DataFrame(rows)
     ci.to_csv(os.path.join(STATS_DIR, "confidence_intervals.csv"), index=False)
     pd.set_option("display.width", 160)
@@ -67,6 +75,7 @@ def main():
     print(ci.assign(ci=ci.ci_low.astype(str) + "–" + ci.ci_high.astype(str))
             .pivot(index="model", columns="setup", values="ci")[list(SETUPS)].to_string())
 
+    # Paired test: the best DistilBERT model vs the best TF-IDF model, on the same resamples.
     tests = []
     for setup, b in boots.items():
         best = lambda pref: max((m for m in b if m.startswith(pref)), key=lambda m: b[m].mean(), default=None)
@@ -77,6 +86,7 @@ def main():
             tests.append({"setup": setup, "model_a": a, "model_b": c, "diff": round(diff.mean(), 3),
                           "ci_low": round(np.percentile(diff, 2.5), 3),
                           "ci_high": round(np.percentile(diff, 97.5), 3), "p_value": round(max(p, 1 / N_BOOT), 3)})
+    # Save and print the test results.
     tests = pd.DataFrame(tests)
     tests.to_csv(os.path.join(STATS_DIR, "paired_tests.csv"), index=False)
     print("\nPaired bootstrap test (best transformer vs best TF-IDF):\n")

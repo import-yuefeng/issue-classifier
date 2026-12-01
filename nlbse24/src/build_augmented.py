@@ -1,3 +1,5 @@
+# Builds the augmented NLBSE'24 training set (2 copies per issue) and a short summary of it.
+
 import os
 
 import pandas as pd
@@ -10,6 +12,7 @@ OUT_DIR = os.path.join(DATA_DIR, "augmented")
 OUT_FILE = os.path.join(OUT_DIR, "issues_train_aug.csv")
 
 
+# Summary numbers: how many issues, labels, words and how many copies changed.
 def summary(dataset, orig_text, aug):
     orig = pd.Series(orig_text).reindex(aug.row).values
     words_orig = pd.Series(orig).str.split().str.len()
@@ -23,6 +26,7 @@ def summary(dataset, orig_text, aug):
             "masked_share": round(aug.text.str.contains("projecttoken").mean(), 3)}
 
 
+# Make the copies, save them, then save the summary.
 def main():
     train = pd.read_csv(os.path.join(DATA_DIR, "issues_train.csv")).fillna({"title": "", "body": ""})
     train["row"] = range(len(train))
@@ -33,6 +37,7 @@ def main():
     aug.to_csv(OUT_FILE, index=False)
     print(f"saved {len(aug):,} augmented issues to {OUT_FILE}")
 
+    # Compare the copies with the cleaned originals.
     orig_text = [clean(t, b) for t, b in zip(train.title, train.body)]
     row = summary("NLBSE'24 train", orig_text, aug)
     os.makedirs(STATS_DIR, exist_ok=True)

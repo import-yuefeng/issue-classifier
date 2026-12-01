@@ -1,8 +1,11 @@
+# Draws the four result figures and saves them as PNG files in results/figures/.
+
 import glob
 import os
 
 import matplotlib
 
+# Draw to files only (no window).
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,14 +13,18 @@ import pandas as pd
 
 from src.common import RESULTS_DIR, SCORES_DIR, SETUPS, STATS_DIR
 
+# Where the figures go, and where the NLBSE'23 results are.
 FIG_DIR = os.path.join(RESULTS_DIR, "figures")
 NLBSE23 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "nlbse23", "results")
 
+# Colours used in all figures.
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 INK, INK_2, MUTED, GRID = "#0b0b0b", "#52514e", "#8a8984", "#e4e3df"
 SURFACE = "#fcfcfb"
+# Which LLM budget to show for the 3-level cascade.
 LLM_BUDGET = 0.3
 
+# Same simple style for every figure.
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
     "axes.edgecolor": GRID, "axes.labelcolor": INK_2, "xtick.color": INK_2, "ytick.color": INK_2,
@@ -27,18 +34,21 @@ plt.rcParams.update({
     "lines.linewidth": 2, "lines.markersize": 7,
 })
 
+# Short model names for the labels.
 SHORT = {"Logistic Regression": "LR", "Linear SVM": "SVM", "Linear SVM (word+char)": "SVM char",
          "Logistic Regression (word+char)": "LR char", "Random Forest (word+char)": "RF char",
          "Random Forest": "RF", "DistilBERT": "DistilBERT",
          "llama3.1:8b local (0-shot)": "Llama 3.1 8B", "llama3.1:8b local (3-shot)": "Llama 3.1 8B 3-shot"}
 
 
+# Turn a long model name into a short label.
 def short_name(model):
     if model in SHORT:
         return SHORT[model]
     return model.replace(" local", "").replace(" (", " ").rstrip(")")
 
 
+# Write labels next to points without overlapping.
 def place_labels(ax, points, color=INK_2):
     placed = []
     for x, y, text in sorted(points, key=lambda p: -p[1]):
@@ -49,6 +59,7 @@ def place_labels(ax, points, color=INK_2):
         placed.append((lx, y - (0.012 if clash else 0)))
 
 
+# Save a figure as a PNG.
 def save(fig, name):
     os.makedirs(FIG_DIR, exist_ok=True)
     fig.savefig(os.path.join(FIG_DIR, name), dpi=200, bbox_inches="tight")
@@ -56,6 +67,7 @@ def save(fig, name):
     print(f"saved {os.path.join(FIG_DIR, name)}")
 
 
+# Average score and time per issue for each model and setup.
 def mean_scores(files):
     rows = []
     for f in files:
@@ -66,6 +78,7 @@ def mean_scores(files):
     return pd.concat(rows)
 
 
+# Figure 1: macro-F1 against time per issue for every model and the cascades, one panel per setup.
 def cost_vs_quality():
     s = mean_scores(sorted(glob.glob(os.path.join(SCORES_DIR, "*.csv"))))
     s["kind"] = np.where(s.model.str.contains(r"-shot\)"), "llm",
@@ -75,6 +88,7 @@ def cost_vs_quality():
     casc_file = os.path.join(STATS_DIR, "cascade_cv.csv")
     casc = pd.read_csv(casc_file) if os.path.exists(casc_file) else None
 
+    # One panel per setup.
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.2), sharey=True)
     for ax, setup in zip(axes, SETUPS):
         d = s[s.setup == setup]
@@ -89,6 +103,7 @@ def cost_vs_quality():
         for m in d[d.kind == "llm"].itertuples():
             ax.annotate(short_name(m.model), (m.predict_ms_per_issue, m.macro_f1), xytext=(-2, -9),
                         textcoords="offset points", fontsize=8, color=INK_2, ha="right", va="top")
+        # Add the 2-level cascade (LR -> DistilBERT).
         if casc is not None:
             c = casc[(casc.setup == setup) & (casc.lr_confidence == "temperature-scaled")].iloc[0]
             ax.scatter(c.cost_ms_per_issue, c.cascade_loro, s=70, marker="D", color=BLUE, edgecolor=SURFACE,
@@ -97,6 +112,7 @@ def cost_vs_quality():
             sep = " " if setup == "mixed" else "\n"
             ax.annotate(f"cascade ({c.escalated_share:.0%} sent{sep}to DistilBERT)", (c.cost_ms_per_issue, c.cascade_loro),
                         xytext=xy, textcoords="offset points", fontsize=8, color=INK, ha=ha, va=va)
+        # Add the 3-level cascade (LR -> DistilBERT -> LLM).
         if c3 is not None:
             c = c3[(c3.setup == setup) & (c3.cascade == "LR -> DistilBERT -> LLM") & (c3.llm_budget == LLM_BUDGET)]
             for r in c.itertuples():
@@ -117,6 +133,7 @@ def cost_vs_quality():
     save(fig, "cost_vs_quality.png")
 
 
+# Figure 2: unseen-project macro-F1 as we add more NLBSE'23 training issues.
 def learning_curve():
     parts = []
     for f in glob.glob(os.path.join(NLBSE23, "scores", "*.csv")):
@@ -138,6 +155,7 @@ def learning_curve():
         dy = {"Linear SVM": 7, "Logistic Regression": -7}.get(model, 0)
         ax.annotate(f"{last.macro_f1:.3f}", (last.train_size, last.macro_f1), xytext=(7, dy),
                     textcoords="offset points", fontsize=8, color=INK_2, va="center")
+    # Dashed lines: the score when the project is seen (mixed setup).
     for model, ls, dy in [("Linear SVM", "--", -11), ("DistilBERT", ":", 4)]:
         y = seen[seen.model == model].macro_f1.iloc[0]
         ax.axhline(y, color=MUTED, linestyle=ls, linewidth=1.2)
@@ -153,6 +171,7 @@ def learning_curve():
     save(fig, "learning_curve.png")
 
 
+# Figure 3: macro-F1 after adding k labelled issues from the new project.
 def adaptation():
     f = os.path.join(RESULTS_DIR, "adaptation", "scores.csv")
     if not os.path.exists(f):
@@ -164,8 +183,10 @@ def adaptation():
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), sharey=True)
     for ax, model in zip(axes, ["Logistic Regression", "Linear SVM"]):
         d = df[df.model == model]
+        # Reference lines: the unseen setup (k = 0) and the seen setup (mixed).
         unseen = d[(d.k == 0) & (d.strategy == "random") & (d.weight == 1)].macro_f1.iloc[0]
         mixed = d[(d.k == 300) & (d.strategy == "random") & (d.weight == 1)].macro_f1.iloc[0]
+        # One line per way of picking the k issues.
         for (strategy, w), color, label in [(("random", 5), BLUE, "other projects + k random (weight 5)"),
                                             (("uncertainty", 5), ORANGE, "other projects + k most uncertain (weight 5)"),
                                             (("target_only", 1), AQUA, "only the k new-project issues")]:
@@ -187,6 +208,7 @@ def adaptation():
     save(fig, "adaptation.png")
 
 
+# Figure 4: score on each project when it is seen vs unseen.
 def per_repo_drop():
     p = pd.read_csv(os.path.join(STATS_DIR, "per_repo_f1.csv"))
     models = [m for m in ["Linear SVM", "DistilBERT"] if m in set(p.model)]
@@ -213,6 +235,7 @@ def per_repo_drop():
     save(fig, "per_repo_drop.png")
 
 
+# Draw all four figures.
 if __name__ == "__main__":
     cost_vs_quality()
     learning_curve()
