@@ -19,3 +19,7 @@ nlbse23/data/nlbse23_subset_*k.csv.gz
 
 # Per-issue LLM response cache (same content as results/predictions/llm_*.csv); kept locally so re-runs resume
 nlbse24/results/llm_cache/
+
+# Final deliverables (kept in the repo on purpose)
+!reports/final_report.pdf
+!reports/final_presentation.pdf
