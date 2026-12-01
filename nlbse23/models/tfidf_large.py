@@ -1,9 +1,3 @@
-"""TF-IDF (LR, SVM) on 100k and 214k NLBSE'23 issues (and the full pool with --full),
-each compared with the 50k model by a paired bootstrap. Build the subsets first (data/README.md).
-
-    python -m models.tfidf_large          # 100k + 214k
-    python -m models.tfidf_large --full   # also the full pool (~16 GB RAM)
-"""
 import argparse
 import os
 
