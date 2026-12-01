@@ -2,6 +2,14 @@
 
 CS6501 Machine Learning research project (University of Limerick) by Dhruv Punj, Yuefeng Zhu and Snehal Patil.
 
+## Deliverables
+
+| | |
+|---|---|
+| **Final report** | [reports/final_report.pdf](reports/final_report.pdf) (IEEE format; LaTeX source in [reports/final_report/](reports/final_report/)) |
+| **Presentation** | [reports/final_presentation.pdf](reports/final_presentation.pdf) (17 slides, about 10 minutes) |
+| **Code** | this repository: [nlbse24/](nlbse24/) (main study) and [nlbse23/](nlbse23/) (more training data) |
+
 **Research question:** can lightweight NLP models classify GitHub issues (bug / feature / question)
 as well as LLMs at a fraction of the cost, and does that hold on projects they have never seen?
 
@@ -17,7 +25,8 @@ issue-classifier/
 ├── README.md            this file
 ├── requirements.txt     shared Python dependencies
 ├── nlbse24/             main study on the NLBSE'24 benchmark (3,000 issues, 5 repos)
-└── nlbse23/             extension: train on a large NLBSE'23 subset, test on NLBSE'24
+├── nlbse23/             extension: train on a large NLBSE'23 subset, test on NLBSE'24
+└── reports/             final report (PDF + LaTeX source) and presentation (PDF)
 ```
 
 Each folder is self-contained (its own data, code and results) and has its own README.
@@ -30,10 +39,23 @@ cd nlbse24
 python -m models.tfidf_svm
 ```
 
-## Results so far
+## How to reproduce
 
-See [nlbse24/README.md](nlbse24/README.md) for the full results table, confidence intervals and cost figures,
-and `nlbse24/results/figures/` for the report figures.
+Each folder has one script that re-runs its experiments in order:
+
+```bash
+(cd nlbse24 && ./reproduce.sh --fast)   # from the repo root: TF-IDF + all analysis, about 15 minutes (drop --fast to include DistilBERT, about 1.5 hours)
+(cd nlbse23 && ./reproduce.sh --fast)   # NLBSE'23 learning curve without DistilBERT, about 9 minutes
+```
+
+The LLM (Llama 3.1 8B through Ollama) is not re-run by these scripts: its predictions are stored in
+`nlbse24/results/predictions/`, and `python -m models.llm --backend ollama` re-runs it (about 45 minutes).
+Seeds and package versions are fixed; see the Reproducibility section of [nlbse24/README.md](nlbse24/README.md).
+
+## Results
+
+See the [final report](reports/final_report.pdf) for the full study, [nlbse24/README.md](nlbse24/README.md) for every
+results table, confidence interval and cost figure, and `nlbse24/results/figures/` for the figures.
 
 - **RQ1:** on a project the model has seen (mixed), TF-IDF (0.07 ms, 1.0 MB) matches DistilBERT (9.1 ms, 268 MB),
   and the SVM beats a zero-shot LLM (Llama 3.1 8B, run locally: 0.677) by 9.7 points at ~25,000× lower cost. On unseen
@@ -46,3 +68,9 @@ and `nlbse24/results/figures/` for the report figures.
   using 28% of the LLM calls and beats it (0.700 vs 0.677, p = 0.012) using 44%.
 - **RQ4:** 50 actively chosen labels from the new project recover 80% of the gap, 100 recover 98%;
   20 such labels already beat training on 214,875 issues from other projects.
+
+## Data
+
+The NLBSE'24 and NLBSE'23 issue datasets were created by the NLBSE tool competition organisers from public
+GitHub issues and released for research ([NLBSE'24](https://github.com/nlbse2024/issue-report-classification)).
+We use them only for this study; see `nlbse24/data/README.md` and `nlbse23/data/README.md` for details.
