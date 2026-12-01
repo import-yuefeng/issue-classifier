@@ -171,6 +171,7 @@ An LLM labels each test issue with **no training** (zero-shot): the prompt gives
 definitions and the issue (title + body, template comments removed, body cut at 4,000 characters).
 We ran **Llama 3.1 8B locally and for free through [Ollama](https://ollama.com)** (`--backend ollama`,
 temperature 0, fixed seed, output constrained to the JSON label schema) on an Apple M5 laptop (16 GB).
+The model file (`llama3.1:8b` in Ollama) is 4.9 GB, which is the LLM size used in the report.
 A 3-shot run was not done.
 Its predictions do not depend on the setup, so the same 0.677 appears under within / mixed / unseen.
 
