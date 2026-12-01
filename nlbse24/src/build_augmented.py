@@ -1,7 +1,3 @@
-"""Augments the NLBSE'24 training issues (2 copies each; test set untouched).
-
-    python -m src.build_augmented   # -> data/augmented/issues_train_aug.csv
-"""
 import os
 
 import pandas as pd
@@ -15,7 +11,6 @@ OUT_FILE = os.path.join(OUT_DIR, "issues_train_aug.csv")
 
 
 def summary(dataset, orig_text, aug):
-    """How much the augmented copies differ from the cleaned originals."""
     orig = pd.Series(orig_text).reindex(aug.row).values
     words_orig = pd.Series(orig).str.split().str.len()
     words_aug = aug.text.str.split().str.len().values

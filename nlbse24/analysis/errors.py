@@ -1,6 +1,3 @@
-# Confusion matrices, per-class and per-repo F1 for Linear SVM and DistilBERT.
-#
-#   python -m analysis.errors
 import os
 
 import pandas as pd
@@ -17,7 +14,7 @@ def main():
     for f, name in MODELS.items():
         d = pd.read_csv(os.path.join(PRED_DIR, f"{f}.csv"))
         for setup in SETUPS:
-            x = d[d.setup == setup]                          # all seeds pooled for DistilBERT
+            x = d[d.setup == setup]
             cm = confusion_matrix(x.label, x.pred, labels=LABELS, normalize="true")
             for i, true in enumerate(LABELS):
                 cms.append({"model": name, "setup": setup, "true": true,

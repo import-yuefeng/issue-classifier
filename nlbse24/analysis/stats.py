@@ -1,6 +1,3 @@
-# Bootstrap 95% CIs and paired tests, resampling test issues within each repo.
-#
-#   python -m analysis.stats
 import glob
 import os
 
@@ -25,7 +22,6 @@ def load_predictions():
 
 
 def score(df, idx):
-    """Macro-F1 averaged over repos (and seeds), using bootstrap indices idx[repo]."""
     per_seed = []
     for _, g in df.groupby("seed"):
         f1s = []
@@ -37,7 +33,6 @@ def score(df, idx):
 
 
 def bootstrap(models, setup, rng):
-    """Returns {model: array of N_BOOT scores}, all models sharing the same resamples (paired)."""
     some = next(iter(models.values()))
     some = some[(some.setup == setup) & (some.seed == some.seed.min())]
     sizes = some.groupby("repo").size().to_dict()
@@ -72,7 +67,6 @@ def main():
     print(ci.assign(ci=ci.ci_low.astype(str) + "–" + ci.ci_high.astype(str))
             .pivot(index="model", columns="setup", values="ci")[list(SETUPS)].to_string())
 
-    # best transformer vs best TF-IDF model, per setup
     tests = []
     for setup, b in boots.items():
         best = lambda pref: max((m for m in b if m.startswith(pref)), key=lambda m: b[m].mean(), default=None)

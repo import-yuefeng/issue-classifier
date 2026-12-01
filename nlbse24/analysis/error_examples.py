@@ -1,14 +1,10 @@
-# Real test issues that both the SVM and DistilBERT get wrong on unseen projects
-# -> results/stats/error_examples.csv.
-#
-#   python -m analysis.error_examples
 import os
 
 import pandas as pd
 
 from src.common import PRED_DIR, STATS_DIR, load_data
 
-PER_REPO = 2          # examples per (repo, error type)
+PER_REPO = 2
 
 
 def main():

@@ -1,8 +1,3 @@
-"""Augments the 50k NLBSE'23 subset with nlbse24/src/augment.py (2 copies each); the sizes are
-nested, so load_train_augmented(n) picks the right copies.
-
-    python -m src.build_augmented   # -> data/nlbse23_subset_50k_aug.csv.gz
-"""
 import importlib.util
 import os
 
@@ -12,7 +7,6 @@ from src.common import AUG_FILE, NLBSE24_DIR, RESULTS_DIR, SIZES, SUBSET_FILE, c
 
 N_COPIES = 2
 
-# Load nlbse24/src/augment.py under its own name (both folders have a "src" package)
 _spec = importlib.util.spec_from_file_location("nlbse24_augment", os.path.join(NLBSE24_DIR, "src", "augment.py"))
 augment = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(augment)
@@ -23,7 +17,7 @@ def main():
     print(f"augmenting {len(subset):,} issues x {N_COPIES} copies...", flush=True)
     aug = augment.augment_frame(subset[["id", "label", "title", "body"]], clean, N_COPIES)
     aug[["id", "copy", "label", "text"]].to_csv(AUG_FILE, index=False,
-                                                compression={"method": "gzip", "mtime": 0})  # byte-identical rebuilds
+                                                compression={"method": "gzip", "mtime": 0})
     print(f"saved {len(aug):,} augmented issues to {os.path.relpath(AUG_FILE)}")
 
     rows = []

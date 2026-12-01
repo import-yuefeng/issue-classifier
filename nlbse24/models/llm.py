@@ -1,12 +1,3 @@
-# LLM baseline: a local LLM (Ollama, e.g. Llama 3.1 8B) labels each test issue zero-/few-shot.
-# Few-shot examples come only from the other 4 repos, so predictions are the same in every setup.
-#
-#   python -m models.llm --backend ollama            # zero-shot (needs `ollama serve`)
-#   python -m models.llm --backend ollama --shots 3  # few-shot
-#   python -m models.llm --dry-run                   # prompt preview only
-#   python -m models.llm --limit 10                  # pilot: 10 issues per repo
-#
-# Answers are cached in results/llm_cache/, so a stopped run resumes.
 import argparse
 import json
 import os
@@ -53,14 +44,13 @@ def issue_text(title, body):
 
 
 def few_shot_block(train, repo, shots):
-    """`shots` examples per label from the other repos (fixed seed), shortest-first within a random draw."""
     if shots == 0:
         return ""
     pool = train[train.repo != repo]
     parts = []
     for l in LABELS:
         cand = pool[pool.label == l].sample(n=shots * 4, random_state=SEED)
-        cand = cand.assign(n=cand.body.fillna("").str.len()).nsmallest(shots, "n")   # keep the prompt short
+        cand = cand.assign(n=cand.body.fillna("").str.len()).nsmallest(shots, "n")
         parts += [(issue_text(r.title, r.body), l) for r in cand.itertuples()]
     order = np.random.default_rng(SEED).permutation(len(parts))
     examples = "\n\n".join(f"<example>\n{parts[i][0]}\nLabel: {parts[i][1]}\n</example>" for i in order)
@@ -75,7 +65,6 @@ OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 
 
 def classify_ollama(model, system, text):
-    """One issue through Ollama; temperature 0 + fixed seed, reply forced to the label schema."""
     body = {"model": model, "stream": False, "format": SCHEMA,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
             "options": {"temperature": 0, "seed": SEED, "num_ctx": 8192}}
@@ -107,7 +96,6 @@ def main():
     run = f"llm_{re.sub(r'[^A-Za-z0-9.-]', '-', args.model)}_{args.shots}shot"
 
     train, test = load_data()
-    # same row order as the other prediction files
     test = pd.concat(test[test.repo == r].head(args.limit) if args.limit else test[test.repo == r]
                      for r in sorted(test.repo.unique())).reset_index(drop=True)
     systems = {r: system_prompt(train, r, args.shots) for r in test.repo.unique()}
@@ -128,7 +116,6 @@ def main():
             for line in f:
                 rec = json.loads(line)
                 done[rec["key"]] = rec
-    # cache key: repo + position + start of title
     keys = [f"{r}|{i}|{t[:40]}" for r, i, t in
             zip(test.repo, test.groupby("repo").cumcount(), test.title.fillna(""))]
     todo = [i for i, k in enumerate(keys) if k not in done]
@@ -152,7 +139,6 @@ def main():
             if n % 100 == 0:
                 print(f"  {n:,}/{len(todo):,}", flush=True)
 
-    # throughput (wall time / issue), only measured on a full, non-resumed run
     tp_file = cache_file.replace(".jsonl", ".throughput.json")
     if todo and len(todo) == len(test) and len(done) == len(test):
         with open(tp_file, "w") as f:
@@ -168,7 +154,7 @@ def main():
     preds = test[["repo", "label"]].assign(**{c: res[c].values for c in
                                                ["pred", "latency_ms", "input_tokens", "output_tokens",
                                                 "cache_read_tokens", "cache_write_tokens", "served_model"]})
-    preds["usd"] = 0.0                  # runs locally: no API bill
+    preds["usd"] = 0.0
     name = f"{args.model} local ({args.shots}-shot)"
     if args.limit:
         run += f"_pilot{args.limit}"
@@ -184,7 +170,6 @@ def main():
                      "refusals": (g.pred == "refusal").sum(),
                      "served_by_fallback": (g.served_model != args.model).sum()})
     scores = pd.concat(pd.DataFrame(rows).assign(setup=s) for s in SETUPS)
-    # pilot runs go to a separate folder
     scores_dir, pred_dir = ((os.path.join(RESULTS_DIR, "llm_pilot"),) * 2 if args.limit else (SCORES_DIR, PRED_DIR))
     os.makedirs(scores_dir, exist_ok=True)
     os.makedirs(pred_dir, exist_ok=True)

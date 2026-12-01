@@ -1,4 +1,3 @@
-# Dhruv - TF-IDF + Logistic Regression
 from sklearn.linear_model import LogisticRegression
 from src.common import run_experiments, SEED
 

@@ -13,7 +13,6 @@ from transformers.utils import logging as hf_logging
 
 from src.common import PRED_DIR, SCORES_DIR, SEED, SIZES, load_test, load_train
 
-# Fixed hyperparameters, identical to nlbse24 (NOT tuned on the test set)
 MODEL = "distilbert-base-uncased"
 MAX_LEN = 512
 EPOCHS = 3
@@ -51,7 +50,6 @@ def collate(tok):
 
 
 def run_once(tr, te, labels, seed, epochs):
-    """Train once on tr, predict all of te; returns per-repo scores and per-issue predictions."""
     set_seed(seed)
     lab2id = {l: i for i, l in enumerate(labels)}
     tok = AutoTokenizer.from_pretrained(MODEL)

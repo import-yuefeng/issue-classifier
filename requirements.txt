@@ -1,7 +1,6 @@
-# Versions used to produce the committed results (Python 3.14.7)
 numpy==2.5.3
 pandas==3.0.6
 scikit-learn==1.9.1
 torch==2.14.1
 transformers==5.19.0
-matplotlib==3.9.4    # only for nlbse24/analysis/figures.py
+matplotlib==3.9.4

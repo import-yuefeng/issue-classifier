@@ -1,8 +1,3 @@
-# RQ3 without test-set tuning: for each repo, temperature (calibration) and the LR -> DistilBERT
-# threshold are chosen on the other 4 repos (leave-one-repo-out). Also reports the test-set
-# "oracle" threshold and paired bootstrap tests; saves predictions/cascade_lr_distilbert.csv.
-#
-#   python -m analysis.routing_cv
 import os
 
 import numpy as np
@@ -19,7 +14,7 @@ MODELS = {"tfidf_logistic_regression": "Logistic Regression",
           "tfidf_random_forest": "Random Forest",
           "transformer_distilbert": "DistilBERT"}
 N_BOOT = int(os.environ.get("N_BOOT", 1000))
-GRID = np.round(np.arange(0.0, 1.0001, 0.02), 2)     # candidate thresholds; 1.0 = always escalate
+GRID = np.round(np.arange(0.0, 1.0001, 0.02), 2)
 N_BINS = 15
 EPS = 1e-6
 
@@ -31,9 +26,7 @@ def load(name):
     return df
 
 
-# ---------- calibration ----------
 def scaled(probs, T):
-    """Temperature-scaled probabilities: softmax(log p / T)."""
     return np.exp(log_softmax(np.log(np.clip(probs, EPS, 1)) / T, axis=1))
 
 
@@ -51,7 +44,6 @@ def ece(conf, correct):
 
 
 def calibrate_loro(d):
-    """Adds 'conf_raw' and 'conf_cal' columns; T for each repo is fitted on the other repos."""
     d = d.copy()
     probs = d[P_COLS].to_numpy()
     y = d.label.map(LABELS.index).to_numpy()
@@ -66,7 +58,6 @@ def calibrate_loro(d):
     return d
 
 
-# ---------- cascade ----------
 def repo_f1(d):
     return {r: f1_score(g.label, g.pred, average="macro") for r, g in d.groupby("repo")}
 
@@ -76,7 +67,6 @@ def cascade_preds(lr, bert, conf, t):
 
 
 def paired_bootstrap(a, b, rng):
-    """a, b: lists (one per seed) of prediction frames in the same row order. Returns diff, CI, p."""
     by_repo = [np.flatnonzero(a[0].repo.values == r) for r in sorted(a[0].repo.unique())]
     def score(frames, idx):
         return np.mean([np.mean([f1_score(f.label.values[i], f.pred.values[i], average="macro") for i in idx])
@@ -99,7 +89,6 @@ def main():
     rng = np.random.default_rng(42)
 
     for setup in SETUPS:
-        # 1. calibration, per model (per seed for DistilBERT)
         cal = {}
         for m, name in MODELS.items():
             parts = []
@@ -114,18 +103,17 @@ def main():
                                    "mean_conf_cal": d.conf_cal.mean(), "ece_cal": ece(d.conf_cal.to_numpy(), correct)})
             cal[m] = parts
 
-        # 2. cascade, threshold chosen on the other 4 repos
         lr = cal["tfidf_logistic_regression"][0]
         for conf in ("conf_raw", "conf_cal"):
             honest, oracle, shares, chosen, honest_preds = [], [], [], [], []
             for bert in cal["transformer_distilbert"]:
                 assert (bert.label.values == lr.label.values).all(), "rows are not aligned"
-                table = {t: repo_f1(cascade_preds(lr, bert, conf, t)) for t in GRID}   # t -> {repo: F1}
+                table = {t: repo_f1(cascade_preds(lr, bert, conf, t)) for t in GRID}
                 repos = sorted(lr.repo.unique())
                 f1s, esc, pred = [], [], lr.pred.copy()
                 for r in repos:
                     others = [q for q in repos if q != r]
-                    t = max(GRID, key=lambda t: (np.mean([table[t][q] for q in others]), -t))  # ties -> cheaper
+                    t = max(GRID, key=lambda t: (np.mean([table[t][q] for q in others]), -t))
                     chosen.append(t)
                     f1s.append(table[t][r])
                     esc.append((lr[lr.repo == r][conf] < t).mean())

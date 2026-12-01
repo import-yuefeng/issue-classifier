@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Re-runs everything, from nlbse23/:  ./reproduce.sh (~5 h)  |  ./reproduce.sh --fast (~9 min)
-# Uses the committed 50k subset (rebuild: python -m src.build_subset).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -14,4 +12,4 @@ if [[ "${1:-}" != "--fast" ]]; then
 fi
 
 python -m analysis.compare_with_nlbse24
-python -m src.build_augmented        # augmented training data
+python -m src.build_augmented

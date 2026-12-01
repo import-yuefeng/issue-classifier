@@ -1,7 +1,3 @@
-"""Each NLBSE'23 training size vs the NLBSE'24 unseen setup: paired bootstrap on the same test issues.
-
-    python -m analysis.compare_with_nlbse24
-"""
 import os
 
 import numpy as np
@@ -22,12 +18,10 @@ def load(path):
 
 
 def by_seed(df):
-    """Per-seed frames, each sorted into the same test order (repo, then original order)."""
     return [g.sort_values("repo", kind="stable").reset_index(drop=True) for _, g in df.groupby("seed")]
 
 
 def macro_f1(frames, idx=None):
-    """Macro-F1 per repo, averaged over repos, then over seeds; idx = bootstrap row indices."""
     scores = []
     for d in frames:
         d = d if idx is None else d.iloc[idx]

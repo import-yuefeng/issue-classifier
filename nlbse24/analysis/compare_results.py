@@ -1,4 +1,3 @@
-# One summary table of all models.   python -m analysis.compare_results
 import glob
 import os
 import pandas as pd
@@ -11,7 +10,6 @@ summary = df.groupby(["model", "setup"]).mean(numeric_only=True).round(3)
 f1 = summary["macro_f1"].unstack()
 f1 = f1[[s for s in SETUPS if s in f1]]
 if {"mixed", "unseen"} <= set(f1):
-    # similar data size; only difference is whether the project was seen
     f1["unseen_gap"] = (f1["mixed"] - f1["unseen"]).round(3)
 print("Macro F1:\n", f1, "\n")
 print("Cost (within-project):\n",
