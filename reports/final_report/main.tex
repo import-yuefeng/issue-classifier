@@ -860,7 +860,8 @@ problem. It is not.
 \begin{itemize}
 \item \emph{Few projects.} The unseen test covers five repositories;
 results may differ for small or non-English projects.
-\item \emph{One LLM, zero-shot.} We tested only one small local LLM (Llama 3.1 8B) and only without examples or training. We did not try 3-shot prompting or fine-tuning, so our LLM results are a lower bound: a fine-tuned LLM scores much higher
+\item \emph{One LLM, zero-shot.} We tested only one small local LLM (Llama 3.1 8B) and only without examples or training. We did not try 3-shot prompting or fine-tuning, so our LLM results are a lower bound: a fine-tuned GPT-4o reaches 0.857
+within a project, against 0.677 for our zero-shot Llama
 \cite{aracena2025}.
 \item \emph{Adaptation choices.} In \rqref{4}, the values of $k$, the
 5$\times$ weight and the choice between random and uncertainty sampling
