@@ -239,7 +239,24 @@ Our data is the NLBSE'24 benchmark for issue report classification
 Each repository gives 100 issues for every label in the training half and
 again in the test half, so the classes are exactly equal. We found three
 test issues that are copies of training issues and dropped them, which
-leaves 1,497 issues for testing.
+leaves 1,497 issues for testing. Table~\ref{tab:data} sums up both
+datasets.
+
+\begin{table}[t]
+\centering
+\caption{The two datasets.}
+\label{tab:data}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{1.3cm}p{2.3cm}p{2.0cm}p{2.3cm}@{}}
+\toprule
+Dataset & Issues & Use and split & Source and licence \\
+\midrule
+NLBSE'24 \cite{nlbse24} & 3,000 from 5 projects; balanced & official split: 1,500 train, 1,497 test & public GitHub issues, released for research \\
+NLBSE'23 \cite{nlbse23} & 1,275,881 (1,129,577 after filtering) & training only: subsets of 1.2k to 214,875 & public GitHub issues, released for research \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{Why the 50/50 split?} Keeping the official split lets readers put our scores next to the
 competition results and next to \cite{aracena2025} without any
