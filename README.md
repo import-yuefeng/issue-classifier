@@ -68,3 +68,9 @@ results table, confidence interval and cost figure, and `nlbse24/results/figures
   using 28% of the LLM calls and beats it (0.700 vs 0.677, p = 0.012) using 44%.
 - **RQ4:** 50 actively chosen labels from the new project recover 80% of the gap, 100 recover 98%;
   20 such labels already beat training on 214,875 issues from other projects.
+
+## Data
+
+The NLBSE'24 and NLBSE'23 issue datasets were created by the NLBSE tool competition organisers from public
+GitHub issues and released for research ([NLBSE'24](https://github.com/nlbse2024/issue-report-classification)).
+We use them only for this study; see `nlbse24/data/README.md` and `nlbse23/data/README.md` for details.
