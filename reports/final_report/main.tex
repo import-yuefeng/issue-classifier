@@ -112,7 +112,7 @@ the project being new, not from less data. We also train on up to
 \item \textbf{Cost and quality together.} For every model, we report
 macro-F1, time per issue and model size, with confidence intervals and
 significance tests.
-\item \textbf{A calibrated cascade (main method).} traditional model first,
+\item \textbf{A calibrated cascade (main method).} Cheap model first,
 DistilBERT second, LLM last. Each model answers only when it is
 confident enough. We first fix the confidence scores (calibration), and
 we choose all thresholds on the other projects, never on the test
