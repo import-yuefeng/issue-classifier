@@ -876,6 +876,17 @@ DistilBERT,
 and review the rest.
 
 \subsection{Relevance}
+\textbf{User story.} A maintainer of a large project such as
+\texttt{vscode} gets new issues every day and has to label each one
+before anyone can work on it. With our method, a TF-IDF model on their
+laptop labels the issues it is sure about in 0.07\,ms each, and only the
+unsure ones go to DistilBERT and then to a local LLM. For 1,000 issues
+this takes 2.2 minutes instead of 31 with the LLM alone, and the labels
+are 12.5 points more accurate. When a new project starts, they label the
+50 to 100 issues the model is least sure about, retrain in seconds, and
+get close to the seen-project level. Their issue text never leaves their
+machine.
+
 The users are open-source maintainers and triage teams. The metric
 (macro-F1) treats the three labels equally, which fits triage, where a
 missed bug and a missed question both cost time. The data is public and
