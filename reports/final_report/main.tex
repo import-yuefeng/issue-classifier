@@ -444,7 +444,7 @@ fixed and written to a log.
 \begin{table*}[t]
 \centering
 \caption{Macro-F1 (mean of 5 repositories) and cost. Bold = best
-macro-F1 in each setup and smallest drop among the trained models. DistilBERT is the mean of 3 seeds. The LLM is not trained, so
+macro-F1 in each setup and smallest drop among the trained models. DistilBERT is the mean $\pm$ std over 3 seeds. The LLM is not trained, so
 its score is the same in every setup. Cost is measured in the
 within-project setup. The LLM size is the size of its Ollama model file.}
 \label{tab:main}
@@ -456,7 +456,7 @@ TF-IDF + Logistic Regression   & 0.740 & 0.761 & 0.573 & 0.188 & 0.07 & 0.23 MB 
 TF-IDF + Linear SVM            & 0.755 & 0.774 & 0.590 & 0.184 & 0.07 & 0.23 MB \\
 TF-IDF + Linear SVM (word+char)& \textbf{0.781} & 0.775 & 0.567 & 0.208 & 0.68 & 1.31 MB \\
 TF-IDF + Random Forest         & 0.698 & 0.711 & 0.517 & 0.194 & 0.10 & 1.36 MB \\
-DistilBERT                     & 0.644 & 0.780 & 0.656 & \textbf{0.124} & 8.9 & 268 MB \\
+DistilBERT                     & 0.644 $\pm$ 0.042 & 0.780 $\pm$ 0.003 & 0.656 $\pm$ 0.013 & \textbf{0.124} & 8.9 & 268 MB \\
 Llama 3.1 8B, zero-shot        & 0.677 & 0.677 & 0.677 & 0 & 1,853 & 4.9 GB \\
 \midrule
 Cascade LR$\rightarrow$DB$\rightarrow$LLM (ours) & 0.761$^{a}$ & \textbf{0.801}$^{b}$ & \textbf{0.700}$^{c}$ & -  & 131 - 829 & -  \\
