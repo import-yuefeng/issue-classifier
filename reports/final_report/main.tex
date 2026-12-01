@@ -239,7 +239,24 @@ Our data is the NLBSE'24 benchmark for issue report classification
 Each repository gives 100 issues for every label in the training half and
 again in the test half, so the classes are exactly equal. We found three
 test issues that are copies of training issues and dropped them, which
-leaves 1,497 issues for testing.
+leaves 1,497 issues for testing. Table~\ref{tab:data} sums up both
+datasets.
+
+\begin{table}[t]
+\centering
+\caption{The two datasets.}
+\label{tab:data}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{1.3cm}p{2.3cm}p{2.0cm}p{2.3cm}@{}}
+\toprule
+Dataset & Issues & Use and split & Source and licence \\
+\midrule
+NLBSE'24 \cite{nlbse24} & 3,000 from 5 projects; balanced & official split: 1,500 train, 1,497 test & public GitHub issues, released for research \\
+NLBSE'23 \cite{nlbse23} & 1,275,881 (1,129,577 after filtering) & training only: subsets of 1.2k to 214,875 & public GitHub issues, released for research \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{Why the 50/50 split?} Keeping the official split lets readers put our scores next to the
 competition results and next to \cite{aracena2025} without any
@@ -444,7 +461,7 @@ fixed and written to a log.
 \begin{table*}[t]
 \centering
 \caption{Macro-F1 (mean of 5 repositories) and cost. Bold = best
-macro-F1 in each setup and smallest drop among the trained models. DistilBERT is the mean of 3 seeds. The LLM is not trained, so
+macro-F1 in each setup and smallest drop among the trained models. DistilBERT is the mean $\pm$ std over 3 seeds. The LLM is not trained, so
 its score is the same in every setup. Cost is measured in the
 within-project setup. The LLM size is the size of its Ollama model file.}
 \label{tab:main}
@@ -456,7 +473,7 @@ TF-IDF + Logistic Regression   & 0.740 & 0.761 & 0.573 & 0.188 & 0.07 & 0.23 MB 
 TF-IDF + Linear SVM            & 0.755 & 0.774 & 0.590 & 0.184 & 0.07 & 0.23 MB \\
 TF-IDF + Linear SVM (word+char)& \textbf{0.781} & 0.775 & 0.567 & 0.208 & 0.68 & 1.31 MB \\
 TF-IDF + Random Forest         & 0.698 & 0.711 & 0.517 & 0.194 & 0.10 & 1.36 MB \\
-DistilBERT                     & 0.644 & 0.780 & 0.656 & \textbf{0.124} & 8.9 & 268 MB \\
+DistilBERT                     & 0.644 $\pm$ 0.042 & 0.780 $\pm$ 0.003 & 0.656 $\pm$ 0.013 & \textbf{0.124} & 8.9 & 268 MB \\
 Llama 3.1 8B, zero-shot        & 0.677 & 0.677 & 0.677 & 0 & 1,853 & 4.9 GB \\
 \midrule
 Cascade LR$\rightarrow$DB$\rightarrow$LLM (ours) & 0.761$^{a}$ & \textbf{0.801}$^{b}$ & \textbf{0.700}$^{c}$ & -  & 131 - 829 & -  \\
@@ -676,6 +693,56 @@ Within (30\%) & 22\% & 0.761 & +11.7$^{*}$ & +8.5$^{*}$  & 416 \\
 \end{tabular}
 \end{table}
 
+\subsection{Ablation: what each part adds}
+To check that every part of our method matters, we removed one part at
+a time and kept everything else the same (Table~\ref{tab:ablation}).
+\begin{itemize}
+\item \emph{Without DistilBERT in the middle} (LR $\rightarrow$ LLM,
+same LLM budget), the cascade loses 3.5 points in both setups (0.801 to
+0.766 mixed, 0.700 to 0.665 unseen). So the middle step is needed.
+\item \emph{Without the LLM} (LR $\rightarrow$ DistilBERT), it loses 0.8
+points with the project seen but 4.7 points on unseen projects. So the
+LLM matters most on new projects, where the other models are unsure.
+\item \emph{Without calibration}, the 2-level cascade drops from 0.793
+to 0.776 with the project seen; on unseen projects it makes no
+difference (0.654 vs.\ 0.653).
+\item \emph{Removing title tags} such as \lq\lq{}[DevTools Bug]''
+changes LR and the SVM by at most 0.5 points (Random Forest unseen: 0.517
+to 0.492), so the models do not depend on these tags.
+\item \emph{Adding character n-grams} helps within one project (0.755 to
+0.781) but hurts on unseen projects (0.590 to 0.567).
+\item \emph{In RQ4}, both choices help: with 50 labels, the 5$\times$
+weight gives 0.722 against 0.705 without it, and picking the least-sure
+issues gives 0.722 against 0.694 for random picks.
+\end{itemize}
+These ablations come from single comparisons without their own
+significance tests, so small differences (under 1 point) should be read
+with care.
+
+\begin{table}[t]
+\centering
+\caption{Ablations (macro-F1). Each row removes or changes one part.
+LLM budget: 10\% (mixed) and 50\% (unseen).}
+\label{tab:ablation}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Variant & Mixed & Unseen \\
+\midrule
+3-level cascade (full method) & \textbf{0.801} & \textbf{0.700} \\
+\quad without DistilBERT (LR $\rightarrow$ LLM) & 0.766 & 0.665 \\
+\quad without the LLM (LR $\rightarrow$ DistilBERT) & 0.793 & 0.653 \\
+\midrule
+LR $\rightarrow$ DistilBERT, calibrated & 0.793 & 0.653 \\
+\quad without calibration (raw LR confidence) & 0.776 & 0.654 \\
+\midrule
+TF-IDF + Linear SVM & 0.774 & 0.590 \\
+\quad title tags removed & 0.771 & 0.585 \\
+\quad with character n-grams added & 0.775 & 0.567 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{RQ4: Few labels from a new project}
 \label{sec:rq4}
 
@@ -809,6 +876,17 @@ DistilBERT,
 and review the rest.
 
 \subsection{Relevance}
+\textbf{User story.} A maintainer of a large project such as
+\texttt{vscode} gets new issues every day and has to label each one
+before anyone can work on it. With our method, a TF-IDF model on their
+laptop labels the issues it is sure about in 0.07\,ms each, and only the
+unsure ones go to DistilBERT and then to a local LLM. For 1,000 issues
+this takes 2.2 minutes instead of 31 with the LLM alone, and the labels
+are 12.5 points more accurate. When a new project starts, they label the
+50 to 100 issues the model is least sure about, retrain in seconds, and
+get close to the seen-project level. Their issue text never leaves their
+machine.
+
 The users are open-source maintainers and triage teams. The metric
 (macro-F1) treats the three labels equally, which fits triage, where a
 missed bug and a missed question both cost time. The data is public and
@@ -874,6 +952,9 @@ are inconsistent; the shared errors include a few such cases.
 one issue after another, but timed the LLM on an Apple M5 as throughput
 with four requests at once (\texttt{--workers 4}). The speed ratios are therefore only rough
 orders of magnitude.
+\item \emph{Project split only.} We test on new projects, but not on a
+time-based split (training on older issues and testing on newer ones),
+so we do not know how much the scores change over time.
 \item \emph{Many tests.} We report many paired tests and did not correct
 for multiple comparisons (for example with Holm's method
 \cite{holm1979}). Most key results have $p\le0.001$, which a correction
